@@ -357,3 +357,44 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   `~/.cache/catadesk/probar-bloqueo.log`).
 - Si se queda bloqueado: desde un TTY, `loginctl unlock-session <id>`. No hace
   falta cerrar la sesión.
+
+## Plymouth y LightDM, 2026-12-04
+
+- **Plymouth:** tema `themes/plymouth/catadesk` con el plugin `two-step` (no
+  hace falta `plymouth-plugin-script`). `watermark.png` es la manzana de
+  `data/icons` en blanco (72×88, generada con `magick`). Throbber y animación
+  son opcionales en two-step y no se incluyen. El diálogo de contraseña de
+  disco usa las imágenes de `spinner`. Se instala con
+  `scripts/install-plymouth.sh` (`plymouth-set-default-theme -R`). **Sin
+  probar en un arranque real** al escribir esto.
+- **Fondo del login:** `catabar/wallpaper.py` `_export_login()` escribe
+  `/var/lib/lightdm-data/$USER/catadesk-login.png` (ya desenfocado y
+  oscurecido) cada vez que exporta el fondo del bloqueo, ahora también en XFCE.
+  El directorio es 770 grupo lightdm, el archivo 0644 (queda con grupo del
+  usuario).
+- **CataGreet** (`catagreet/`, GTK3 + `gi LightDM 1`): `app.py` (ventanas por
+  monitor, formulario, flujo), `blur.py` (copia del desenfoque de CataBar) y
+  `style.css`. Se instala COPIADO en `/usr/local/share/catadesk/catagreet`
+  (lightdm no lee /home). Lanzador `/usr/local/bin/catadesk-greeter`
+  (`session/greeter/`): en `/usr/local/libexec` SELinux lo etiqueta `usr_t` y
+  xdm_t podría no ejecutarlo; `/usr/local/bin` es `bin_t`. Si CataGreet sale
+  con error en menos de 15 s, abre `lightdm-gtk-greeter`. SIGTERM (LightDM lo
+  manda al empezar la sesión) sale con 0 para no disparar ese respaldo.
+  - GTK3 oculta el placeholder cuando el campo tiene foco: se usa una etiqueta
+    propia (`.hint`) encima del campo.
+  - Enter antes de que PAM pregunte se guarda y se responde al preguntar.
+- **Probar sin tocar el login** (Xephyr instalado):
+  config de prueba con `greeters-directory` propio (un .desktop con
+  `Exec=env PYTHONPATH=$HOME/CataBar python3 -m catagreet`) y
+  `lightdm --test-mode --debug -c test.conf --log-dir=...`. Xephyr abre a
+  640×480 e ignora `xserver-command`: para 1440×900, un `Xephyr` envoltorio en
+  el PATH con `-screen 1440x900`. Capturas con `import -window root` usando
+  el `run/root/:N` como XAUTHORITY. Para escribir, XTEST con ctypes (no hay
+  xdotool).
+- **Probado** en Xephyr: fondo, inicial, nombre, sesión recordada
+  (CataDesk Wayland), botones, placeholder, puntos y flecha, contraseña falsa →
+  PAM "Authentication failure" → campo vacío y nueva verificación.
+- **Falta:** login real con la contraseña correcta (activar con
+  `install-greeter.sh --activar`), menú de sesión con el mouse, varios
+  usuarios, y ver Plymouth al arrancar y apagar.
+

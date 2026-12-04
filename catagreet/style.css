@@ -1,0 +1,138 @@
+/* CataGreet: login estilo macOS Catalina. Mismos valores que la pantalla de
+   bloqueo (session/qml/.../CataLock.qml). */
+
+window {
+    background: transparent;
+    font-family: "Inter", "Cantarell", sans-serif;
+    color: white;
+}
+
+.name {
+    font-size: 18px;
+    font-weight: 600;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Píldora de la contraseña. */
+.pill {
+    min-width: 196px;
+    min-height: 30px;
+    border-radius: 15px;
+    background-color: rgba(255, 255, 255, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    padding: 0 4px 0 14px;
+}
+
+entry.password {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    color: white;
+    caret-color: white;
+    font-size: 13px;
+    min-height: 28px;
+    padding: 0;
+}
+
+entry.password image {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+entry.password selection {
+    background-color: rgba(255, 255, 255, 0.35);
+}
+
+/* "Introduce la contraseña" (texto propio, ver app.py). */
+.hint {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 13px;
+}
+
+.caps {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 14px;
+    margin: 0 4px;
+}
+
+button.arrow {
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.30);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: none;
+    color: white;
+    font-size: 13px;
+}
+
+button.arrow:hover {
+    background: rgba(255, 255, 255, 0.42);
+}
+
+.message {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 12px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Varios usuarios. */
+button.user-choice {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 4px;
+}
+
+button.user-choice:hover {
+    background: rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+}
+
+.user-choice-name {
+    color: white;
+    font-size: 12px;
+}
+
+/* Fila de abajo: Sesión, Suspender, Reiniciar, Apagar. */
+button.power,
+button.session {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: none;
+    color: white;
+}
+
+button.power:hover,
+button.session:hover {
+    background: rgba(255, 255, 255, 0.30);
+}
+
+.bottom-label {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 12px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+menu,
+.menu {
+    background-color: rgba(40, 40, 46, 0.96);
+    color: white;
+    border-radius: 6px;
+    padding: 4px 0;
+}
+
+menuitem {
+    padding: 4px 16px;
+}
+
+menuitem:hover {
+    background-color: #2f6fd8;
+    color: white;
+}

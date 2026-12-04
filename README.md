@@ -197,6 +197,31 @@ Después cierra sesión y elige **CataDesk (Wayland)** en LightDM.
   capturas de pantalla sin pedir permiso, como en X11. Si se quita, el dock
   muestra el icono de la app en vez de la miniatura.
 
+## Arranque y login
+
+- **Plymouth** (`themes/plymouth/catadesk`): fondo negro, la manzana blanca y
+  una barra de progreso fina; también al apagar y reiniciar. Si el disco está
+  cifrado, la contraseña se pide ahí mismo.
+- **CataGreet** (`catagreet/`): el login de LightDM estilo Catalina. Muestra el
+  fondo desenfocado (lo deja CataBar en `/var/lib/lightdm-data/$USER/`), la
+  foto o inicial, el campo de contraseña, la sesión (CataDesk o XFCE) y
+  Suspender, Reiniciar y Apagar. Si se cae al arrancar, el lanzador abre
+  `lightdm-gtk-greeter`.
+
+```sh
+sudo scripts/install-plymouth.sh          # tema de arranque (reconstruye el initramfs)
+sudo scripts/install-greeter.sh           # copia CataGreet, sin cambiar el login
+sudo scripts/install-greeter.sh --activar # además lo deja como login
+```
+
+Para volver atrás: `sudo plymouth-set-default-theme -R bgrt` y
+`sudo scripts/install-greeter.sh --desactivar`. Si el login no deja entrar,
+desde un TTY (Ctrl+Alt+F3): `sudo rm /etc/lightdm/lightdm.conf.d/50-catadesk.conf
+&& sudo systemctl restart lightdm`.
+
+Probar CataGreet sin tocar el login (necesita `xorg-x11-server-Xephyr`): ver
+"Plymouth y LightDM" en handoff.md.
+
 ## Pendiente (fuera de la v1)
 
 - Desenfoque de las ventanas que pasan por detrás de la barra o del dock: se

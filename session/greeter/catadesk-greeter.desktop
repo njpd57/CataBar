@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=CataGreet
+Comment=Login estilo macOS Catalina de CataDesk
+Exec=/usr/local/bin/catadesk-greeter
+Type=Application

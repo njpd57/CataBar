@@ -1,0 +1,12 @@
+#!/bin/sh
+# Lanzador de CataGreet (lo instala scripts/install-greeter.sh).
+# Red de seguridad: si CataGreet se cae en los primeros segundos (error de
+# Python, falta una librería), se abre lightdm-gtk-greeter para poder entrar.
+start=$(date +%s)
+PYTHONPATH=/usr/local/share/catadesk python3 -m catagreet
+status=$?
+if [ "$status" -ne 0 ] && [ $(( $(date +%s) - start )) -lt 15 ]; then
+    echo "catadesk-greeter: CataGreet falló ($status), uso lightdm-gtk-greeter" >&2
+    exec lightdm-gtk-greeter
+fi
+exit "$status"
