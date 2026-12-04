@@ -1,0 +1,73 @@
+[Plymouth Theme]
+Name=CataDesk
+Description=Arranque estilo macOS Catalina: la manzana blanca sobre negro y una barra de progreso.
+ModuleName=two-step
+
+[two-step]
+Font=Cantarell 12
+TitleFont=Cantarell Light 24
+ImageDir=/usr/share/plymouth/themes/catadesk
+# La manzana (watermark.png), un poco arriba del centro.
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.44
+# Diálogo de contraseña (disco cifrado) y mensajes, bajo la barra.
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.75
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.75
+HorizontalAlignment=.5
+VerticalAlignment=.75
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+# La barra fina de Catalina.
+ProgressBarHorizontalAlignment=.5
+ProgressBarVerticalAlignment=.58
+ProgressBarWidth=200
+ProgressBarHeight=4
+ProgressBarBackgroundColor=0x3a3a3a
+ProgressBarForegroundColor=0xffffff
+UseAnimation=false
+UseProgressBar=true
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+UseProgressBar=true
+
+[shutdown]
+UseEndAnimation=false
+UseProgressBar=true
+
+[reboot]
+UseEndAnimation=false
+UseProgressBar=true
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Instalando actualizaciones…
+SubTitle=No apagues el equipo
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Actualizando el sistema…
+SubTitle=No apagues el equipo
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Actualizando el firmware…
+SubTitle=No apagues el equipo
+
+[system-reset]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Restableciendo el sistema…
+SubTitle=No apagues el equipo

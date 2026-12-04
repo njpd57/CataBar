@@ -153,10 +153,17 @@ LOCKSCREEN = os.path.join(CACHE_DIR, "lockscreen.png")
 LOCK_DIM = 0.12
 
 
+# Directorio que LightDM comparte entre el usuario (escribe) y el greeter
+# (grupo lightdm, lee). Lo usa catagreet para el fondo del login.
+LOGIN_DIR = os.path.join("/var/lib/lightdm-data", GLib.get_user_name())
+LOGIN_BG = os.path.join(LOGIN_DIR, "catadesk-login.png")
+
+
 def export_lockscreen(width, height):
-    """Deja el fondo desenfocado en ~/.cache/catadesk/lockscreen.png para la
-    pantalla de bloqueo (session/qml/.../CataLock.qml), que no puede calcularlo."""
+    """Deja el fondo desenfocado en ~/.cache/catadesk/lockscreen.png (pantalla
+    de bloqueo) y en LOGIN_BG (greeter de LightDM, catagreet/)."""
     surface = load(width, height, dim=LOCK_DIM, prefix="lock")
+    _export_login(surface)
     if surface is None:
         try:
             os.unlink(LOCKSCREEN)
@@ -168,4 +175,21 @@ def export_lockscreen(width, height):
         surface.write_to_png(LOCKSCREEN + ".tmp")
         os.replace(LOCKSCREEN + ".tmp", LOCKSCREEN)
     except OSError:
+        pass
+
+
+def _export_login(surface):
+    """Copia el fondo del login a LOGIN_BG. El archivo queda con el grupo del
+    usuario, así que se deja legible para todos: el directorio ya filtra."""
+    if not os.path.isdir(LOGIN_DIR):
+        return
+    try:
+        if surface is None:
+            os.unlink(LOGIN_BG)
+            return
+        tmp = LOGIN_BG + ".tmp"
+        surface.write_to_png(tmp)
+        os.chmod(tmp, 0o644)  # el directorio (770, grupo lightdm) ya limita el acceso
+        os.replace(tmp, LOGIN_BG)
+    except (OSError, cairo.Error):
         pass

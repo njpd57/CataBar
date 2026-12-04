@@ -47,8 +47,7 @@ class Bar(Gtk.ApplicationWindow):
         # Al cambiar de modo puede cambiar el fondo de pantalla.
         from . import appearance
         appearance.watch(self._on_appearance)
-        if env.IS_WAYLAND:
-            GLib.timeout_add_seconds(3, self._export_lockscreen)
+        GLib.timeout_add_seconds(3, self._export_lockscreen)
 
         if env.IS_WAYLAND:
             self._init_layer_shell()
@@ -112,11 +111,10 @@ class Bar(Gtk.ApplicationWindow):
     def _on_appearance(self, _dark):
         self.backdrop.invalidate()
         self.queue_draw()
-        if env.IS_WAYLAND:
-            GLib.timeout_add_seconds(1, self._export_lockscreen)
+        GLib.timeout_add_seconds(1, self._export_lockscreen)
 
     def _export_lockscreen(self):
-        """Fondo de la pantalla de bloqueo de CataDesk (ver catabar/wallpaper.py)."""
+        """Fondo de la pantalla de bloqueo y del login (ver catabar/wallpaper.py)."""
         from .wallpaper import export_lockscreen
         mon = Gdk.Display.get_default().get_primary_monitor() or \
             Gdk.Display.get_default().get_monitor(0)
