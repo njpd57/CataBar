@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "CataDesk" }],
+        "Category": "Virtual Desktop Switching Animation",
+        "Description": "Cambiar de escritorio con 3 dedos, siguiendo el gesto como en macOS",
+        "EnabledByDefault": true,
+        "Id": "catadesk-swipe",
+        "License": "GPL",
+        "Name": "CataDesk: deslizar con 3 dedos",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

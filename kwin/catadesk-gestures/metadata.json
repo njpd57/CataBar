@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "CataDesk" }],
+        "Description": "Launchpad con F4 y con el pellizco de 4 dedos, como en macOS",
+        "EnabledByDefault": true,
+        "Id": "catadesk-gestures",
+        "License": "GPL",
+        "Name": "CataDesk: Launchpad (F4 y pellizco)",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

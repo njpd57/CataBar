@@ -1,0 +1,3 @@
+McMojave (variante oscura; decoración Aurorae para KWin, para el modo oscuro)
+Autor: Vince Liuice — https://github.com/vinceliuice/McMojave-kde
+Commit a1745e9 (2024-10-20). Licencia GPLv3 (ver LICENSE).

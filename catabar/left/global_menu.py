@@ -1,0 +1,178 @@
+"""Menú global (Archivo, Editar, Ver…) de la ventana activa.
+
+Dos fuentes, en este orden:
+1. GMenuModel exportado por la app (GtkApplication o appmenu-gtk-module),
+   anunciado en propiedades X _GTK_* de la ventana.
+2. dbusmenu registrado en com.canonical.AppMenu.Registrar (Qt, LibreOffice…).
+Si no hay ninguna (Chrome, Firefox, Electron), no se muestra nada.
+"""
+
+import gi
+
+gi.require_version("Dbusmenu", "0.4")
+gi.require_version("DbusmenuGtk3", "0.4")
+from gi.repository import Dbusmenu, DbusmenuGtk3, Gio, GLib, Gtk  # noqa: E402,F401
+
+from .. import names, x11  # noqa: E402
+from ..widgets import Item  # noqa: E402
+
+GTK_PROPS = ["_GTK_UNIQUE_BUS_NAME", "_GTK_MENUBAR_OBJECT_PATH",
+             "_GTK_APPLICATION_OBJECT_PATH", "_GTK_WINDOW_OBJECT_PATH",
+             "_UNITY_OBJECT_PATH"]
+ACTION_PREFIXES = {"app": "_GTK_APPLICATION_OBJECT_PATH",
+                   "win": "_GTK_WINDOW_OBJECT_PATH",
+                   "unity": "_UNITY_OBJECT_PATH"}
+
+
+def _clean_label(label):
+    # Quitar los mnemónicos (_Archivo → Archivo, __ → _).
+    return label.replace("__", "\0").replace("_", "").replace("\0", "_")
+
+
+class MenuButton(Item):
+    def __init__(self, label, menu_factory):
+        super().__init__(Gtk.Label(label=_clean_label(label)), css_class="menutitle")
+        self.set_menu_factory(menu_factory)
+
+
+class GlobalMenu(Gtk.Box):
+    def __init__(self, cfg, backend, registrar):
+        super().__init__(spacing=0)
+        self.conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.registrar = registrar
+        self.xid = None
+        self._token = 0
+        self._model = None
+        self._model_handlers = []
+        self._dm = None
+        registrar.connect_changed(self._on_registrar)
+        backend.connect_changed(self._on_active)
+
+    # --- Cambio de ventana -----------------------------------------------
+    def _on_active(self, window):
+        self._token += 1
+        token = self._token
+        self._clear()
+        # Solo las ventanas X11 (o XWayland) anuncian su menú: las Wayland
+        # nativas no tienen xid.
+        if window is None or names.is_desktop(window) or not window.xid:
+            self.xid = None
+            return
+        self.xid = window.xid
+        x11.read_string_props(self.xid, GTK_PROPS,
+                              lambda props: self._got_props(token, props))
+
+    def _on_registrar(self, xid):
+        if xid == self.xid and self._model is None:
+            self._clear()
+            self._try_dbusmenu()
+
+    def _got_props(self, token, props):
+        if token != self._token:
+            return  # la ventana activa ya cambió
+        bus = props.get("_GTK_UNIQUE_BUS_NAME")
+        menubar = props.get("_GTK_MENUBAR_OBJECT_PATH")
+        if bus and menubar:
+            self._load_gmenu(bus, menubar, props)
+        else:
+            self._try_dbusmenu()
+
+    def _clear(self):
+        for child in self.get_children():
+            self.remove(child)
+            child.destroy()
+        for model, h in self._model_handlers:
+            model.disconnect(h)
+        self._model_handlers.clear()
+        self._model = None
+        self._dm = None
+        for prefix in ACTION_PREFIXES:
+            self.insert_action_group(prefix, None)
+
+    # --- GMenuModel -------------------------------------------------------
+    def _load_gmenu(self, bus, menubar, props):
+        for prefix, prop in ACTION_PREFIXES.items():
+            path = props.get(prop)
+            if path:
+                self.insert_action_group(prefix, Gio.DBusActionGroup.get(self.conn, bus, path))
+        self._model = Gio.DBusMenuModel.get(self.conn, bus, menubar)
+        self._watch_model(self._model)
+        self._rebuild_gmenu()
+
+    def _watch_model(self, model):
+        h = model.connect("items-changed", lambda *_a: GLib.idle_add(self._rebuild_once))
+        self._model_handlers.append((model, h))
+
+    def _rebuild_once(self):
+        if self._model is not None:
+            self._rebuild_gmenu()
+        return False
+
+    def _top_items(self, model, out, depth=0):
+        for i in range(model.get_n_items()):
+            section = model.get_item_link(i, Gio.MENU_LINK_SECTION)
+            if section is not None and depth < 3:
+                if not any(m is section for m, _h in self._model_handlers):
+                    self._watch_model(section)
+                self._top_items(section, out, depth + 1)
+                continue
+            label = model.get_item_attribute_value(i, Gio.MENU_ATTRIBUTE_LABEL,
+                                                   GLib.VariantType("s"))
+            sub = model.get_item_link(i, Gio.MENU_LINK_SUBMENU)
+            if label is not None and sub is not None:
+                out.append((label.unpack(), sub))
+
+    def _rebuild_gmenu(self):
+        for child in self.get_children():
+            self.remove(child)
+            child.destroy()
+        tops = []
+        self._top_items(self._model, tops)
+        for label, sub in tops:
+            # Se crea el menú de antemano para que el modelo remoto ya esté
+            # cargado cuando el usuario haga clic.
+            menu = Gtk.Menu.new_from_model(sub)
+            btn = MenuButton(label, lambda m=menu: m)
+            menu.attach_to_widget(btn, None)
+            self.pack_start(btn, False, False, 0)
+        self.show_all()
+
+    # --- dbusmenu (registrar) ---------------------------------------------
+    def _try_dbusmenu(self):
+        found = self.registrar.lookup(self.xid) if self.xid else None
+        if not found:
+            return
+        service, path = found
+        self._dm = DbusmenuGtk3.Menu.new(service, path)
+        client = self._dm.get_client()
+        client.connect("layout-updated", lambda *_a: self._rebuild_dbusmenu(client))
+        client.connect("root-changed", lambda *_a: self._rebuild_dbusmenu(client))
+        self._rebuild_dbusmenu(client)
+
+    def _rebuild_dbusmenu(self, client):
+        if self._dm is None or self._dm.get_client() is not client:
+            return
+        for child in self.get_children():
+            self.remove(child)
+            child.destroy()
+        root = client.get_root()
+        if root is None:
+            return
+        for node in root.get_children():
+            if not node.property_get_bool("visible") and node.property_exist("visible"):
+                continue
+            label = node.property_get("label") or ""
+            if not label:
+                continue
+            btn = MenuButton(label, lambda n=node: self._dbus_submenu(client, n))
+            self.pack_start(btn, False, False, 0)
+        self.show_all()
+
+    def _dbus_submenu(self, client, node):
+        node.send_about_to_show(None, None)
+        menu = client.menuitem_get_submenu(node)
+        if menu is None:
+            return None
+        if menu.get_attach_widget() is not None:
+            menu.detach()
+        return menu

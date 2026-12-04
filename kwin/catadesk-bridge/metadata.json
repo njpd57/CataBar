@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "CataDesk" }],
+        "Description": "Avisa a CataBar y CataDock qué ventanas hay y cuál está activa; teclas multimedia",
+        "EnabledByDefault": true,
+        "Id": "catadesk-bridge",
+        "License": "GPL",
+        "Name": "CataDesk: puente",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

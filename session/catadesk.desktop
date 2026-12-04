@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=CataDesk (Wayland)
+Comment=KWin con CataBar y CataDock, estilo macOS
+Exec=/home/nico/CataBar/session/catadesk-session
+Type=Application
+DesktopNames=CataDesk

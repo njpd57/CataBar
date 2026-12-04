@@ -1,0 +1,42 @@
+"""Utilidades de dibujo y lanzamiento compartidas por CataDock y CataLaunch."""
+
+import math
+
+from gi.repository import Gdk, Gio, GLib
+
+
+def launch(info, uris=None):
+    """Abre una app (Gio.DesktopAppInfo). Devuelve True si se lanzó."""
+    ctx = Gdk.Display.get_default().get_app_launch_context()
+    try:
+        info.launch_uris(uris or [], ctx)
+        return True
+    except GLib.Error as e:
+        print(f"no pude abrir {info.get_id()}: {e.message}")
+        return False
+
+
+def rounded(cr, x, y, w, h, r):
+    """Agrega al camino de cairo un rectángulo con esquinas redondeadas."""
+    r = min(r, w / 2, h / 2)
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+LAUNCHPAD_ID = "launchpad.desktop"
+
+
+def hide_launchpad():
+    """Cierra CataLaunch si está abierto (sin arrancarlo si no corre)."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    except GLib.Error:
+        return
+    bus.call("io.github.catadesk.CataLaunch", "/io/github/catadesk/CataLaunch",
+             "org.gtk.Actions", "Activate",
+             GLib.Variant("(sava{sv})", ("hide", [], {})), None,
+             Gio.DBusCallFlags.NO_AUTO_START, 500, None, None, None)

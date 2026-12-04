@@ -1,0 +1,54 @@
+/* CataNotify — modo oscuro (se carga encima de catanotify.css). */
+
+.card {
+  background-color: rgba(44, 44, 46, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #f2f2f2;
+}
+.card.banner {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.card .app,
+.card .time {
+  color: rgba(255, 255, 255, 0.5);
+}
+.card .body {
+  color: rgba(255, 255, 255, 0.85);
+}
+.card .actions button {
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f2f2f2;
+}
+.card button.close {
+  background-color: rgba(70, 70, 72, 1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+#catanotify-panel {
+  background-color: rgba(30, 30, 32, 0.985);
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
+  color: #f2f2f2;
+}
+#catanotify-panel .tabs button {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f2f2f2;
+}
+#catanotify-panel .tabs button:checked {
+  background-color: rgba(255, 255, 255, 0.35);
+}
+#catanotify-panel .widget {
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#catanotify-panel calendar {
+  color: #f2f2f2;
+}
+#catanotify-panel .clear-row button,
+#catanotify-panel .group-name,
+#catanotify-panel .group-close,
+#catanotify-panel .empty {
+  color: rgba(255, 255, 255, 0.55);
+}

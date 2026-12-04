@@ -1,0 +1,47 @@
+# Configuración por defecto de CataBar.
+# Para cambiar algo, copia solo las claves que quieras a ~/.config/catabar/config.toml
+
+[bar]
+height = 24
+
+[logo]
+# Nombre de icono del tema o ruta absoluta a un archivo de imagen.
+# La manzana de CataBar (data/icons). Es simbólica: blanca en modo oscuro.
+icon = "catadesk-apple-symbolic"
+
+[clock]
+# Formato de strftime.
+format = "%a %-d %b  %H:%M"
+
+[battery]
+show_percentage = false
+
+[tray]
+# Items de la bandeja que no se muestran (se compara con su Id o su ruta D-Bus).
+# blueman se oculta porque el indicador nativo de Bluetooth lo reemplaza.
+hidden = ["blueman"]
+
+[names]
+# Nombre que se muestra según el WM_CLASS de la ventana activa (en minúsculas).
+xfdesktop = "Escritorio"
+plank = "Escritorio"
+"xfce4-panel" = "Escritorio"
+catabar = "Escritorio"
+thunar = "Archivos"
+"xfce4-terminal" = "Terminal"
+firefox = "Firefox"
+
+[appearance]
+# Modo claro / oscuro (menú de la manzana → Modo oscuro). Cada clave es el tema
+# que se usa en ese modo; deja una en "" para no tocar esa pieza.
+light_gtk_theme = "Mojave-Light"
+dark_gtk_theme = "Mojave-Dark"
+light_xfwm4_theme = "Mojave-Light"
+dark_xfwm4_theme = "Mojave-Dark"
+light_plank_theme = "Catalina-Light"
+dark_plank_theme = "Mojave-Dark"
+light_kwin_decoration = "McMojave-light"
+dark_kwin_decoration = "McMojave"
+# Fondo para cada modo (ruta). Vacío = no se cambia el fondo.
+light_wallpaper = ""
+dark_wallpaper = ""

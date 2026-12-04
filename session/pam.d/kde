@@ -1,0 +1,10 @@
+#%PAM-1.0
+# Servicio PAM que usa kscreenlocker (el bloqueo de pantalla de KWin) para
+# verificar la contraseña. En Fedora lo trae plasma-workspace, que CataDesk no
+# instala. Usa la misma autenticación que el login normal (authselect).
+auth       substack     password-auth
+auth       include      postlogin
+account    required     pam_nologin.so
+account    include      password-auth
+password   include      password-auth
+session    include      password-auth

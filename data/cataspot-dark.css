@@ -1,0 +1,32 @@
+/* CataSpot — modo oscuro (se carga encima de cataspot.css). */
+
+#cataspot-panel {
+  background-color: rgba(42, 42, 44, 0.985);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  color: #f2f2f2;
+}
+#cataspot-panel .glass {
+  color: rgba(255, 255, 255, 0.5);
+}
+#cataspot-entry {
+  color: #f2f2f2;
+  caret-color: #f2f2f2;
+}
+#cataspot-entry selection {
+  background-color: rgba(45, 111, 219, 0.55);
+  color: #ffffff;
+}
+#cataspot-panel .results {
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+#cataspot-panel separator {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+#cataspot-list row {
+  color: #f2f2f2;
+}
+#cataspot-panel .section,
+#cataspot-panel .dim {
+  color: rgba(255, 255, 255, 0.50);
+}

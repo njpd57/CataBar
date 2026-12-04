@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "CataDesk" }],
+        "Description": "Maximizar pone la ventana en pantalla completa en su propio escritorio, como macOS",
+        "EnabledByDefault": true,
+        "Id": "catadesk-spaces",
+        "License": "GPL",
+        "Name": "CataDesk: espacios de pantalla completa",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

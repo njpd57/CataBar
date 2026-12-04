@@ -1,0 +1,10 @@
+#%PAM-1.0
+# Servicio PAM de huella que kscreenlocker arranca SIEMPRE junto al de la
+# contraseña (kde). En Fedora lo trae plasma-workspace, que CataDesk no instala.
+# Sin este archivo PAM usa /etc/pam.d/other (pam_deny): la huella "falla" en
+# bucle y desordena la verificación de la contraseña, que nunca se completa.
+# Con pam_fprintd, si no hay lector, responde "no disponible" y kscreenlocker
+# deja de intentarlo. Si algún día hay lector, la huella también desbloquea.
+auth       requisite    pam_nologin.so
+auth       required     pam_fprintd.so
+account    include      password-auth

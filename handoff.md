@@ -1,0 +1,359 @@
+# Handoff: CataDesk / CataDock
+
+Estado al 2026-12-04. Todo el código de CataDesk vive en este repo (`~/CataBar`).
+
+## Estado actual
+
+- **Dos sesiones en LightDM**, con dos docks:
+  - **Xfce Session** (X11): CataBar arriba y Plank abajo.
+  - **CataDesk (Wayland)**: KWin sin Plasma, con CataBar arriba y CataDock
+    (`catadock/`) abajo.
+- CataDock no funciona en X11, así que en XFCE se sigue usando Plank.
+- **Gestos:** se usa el gesto nativo de KWin con 4 dedos (efecto `slide`). El
+  efecto propio de 3 dedos (`kwin/catadesk-swipe`) quedó desactivado y no se
+  instala: en el hardware real la ventana parpadeaba al terminar el gesto.
+- **Bloqueo de pantalla:** funciona con el sustituto de
+  `session/qml/org/kde/plasma/private/sessions`, que carga `catadesk-session`
+  mediante `QML_IMPORT_PATH`. La pantalla es la de respaldo de KWin: azul, sin
+  estilo macOS. Para desbloquear con la contraseña hace falta `/etc/pam.d/kde`
+  (`session/pam.d/kde`, se instala con sudo). Sin él, el greeter dice
+  "Worker not ready / authenticator defunct" y no acepta ninguna contraseña.
+- `KWIN_DRM_NO_DIRECT_SCANOUT=1` se quitó de `session/catadesk-session`. En su
+  lugar está `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`, que CataDock necesita para
+  las miniaturas (aplica al volver a entrar a la sesión).
+- **Decoración de ventanas:** McMojave-light (Aurorae), con una copia en
+  `themes/aurorae/`.
+
+## Qué hace CataDock hoy
+
+- Muestra los lanzadores de Plank, importados la primera vez a
+  `~/.config/catadock/pinned.json`, en el mismo orden. Un separador los aparta
+  de la papelera.
+- Marca con un punto las apps abiertas. Las apps abiertas que no están fijadas
+  aparecen mientras están abiertas.
+- **Clic izquierdo:** abre la app. Si ya está abierta la trae al frente, y si ya
+  está al frente pasa a su siguiente ventana.
+- **Clic del medio:** abre una ventana nueva.
+- **Clic derecho:** lista de ventanas, Nueva ventana, Mantener en el Dock y
+  Salir.
+- **Papelera:** el icono cambia cuando está llena, y el menú trae Vaciar
+  papelera.
+- Muestra el nombre de la app al pasar el mouse.
+- Se oculta cuando una app está en pantalla completa.
+- **Ampliación** al pasar el mouse (48 → 80 px, 3 iconos de cada lado).
+- **Rebote** al abrir una app desde el dock, hasta que aparece una ventana nueva
+  (máximo 10 s).
+- **Ventanas minimizadas** entre el separador y la papelera, con su miniatura
+  (captura de KWin ScreenShot2 al minimizar) y el icono de la app en la esquina.
+- **Arrastrar** para reordenar. Si una app no fijada se suelta entre las fijadas,
+  queda fijada; si se saca hacia arriba (más de 70 px), se quita.
+- Todo se dibuja con cairo en un `Gtk.DrawingArea` (`catadock/dock.py`).
+
+## Qué le falta para parecerse al de macOS
+
+Hechos: ampliación, rebote, minimizadas con miniatura y arrastrar (ver arriba).
+También soltar archivos, ocultación automática, globos con números y progreso, y
+pilas (ver "Lote 4" al final).
+
+Hay que revisar además:
+- Los iconos: algunos se ven distintos a los de Plank porque toman el tema de
+  iconos actual (Catalina-reloaded).
+
+## Recomendación
+
+- Dejar el punto 6 como opción en `~/.config/catadock/config.toml`.
+- Si se quiere un solo dock en ambas sesiones, hacer que CataDock también
+  funcione en X11 (backend Wnck, como CataBar) y reemplazar a Plank en XFCE.
+
+**Decidido:** CataDock queda solo en CataDesk; en XFCE sigue Plank.
+
+## Toshy en CataDesk
+
+- El instalador de Toshy solo instala su script de KWin
+  (`toshy-dbus-notifyactivewindow`) en Plasma. Sin ese script, Toshy no sabe qué
+  app está activa y en la terminal ⌘C/⌘V llega como Ctrl+C/V (corta el proceso
+  en vez de copiar). Ahora `scripts/install-wayland.sh` lo enlaza desde
+  `~/.config/toshy/kwin-script/kde5_kde6_merged/` y lo activa en kwinrc.
+- Para revisar qué ventana ve Toshy:
+  `busctl --user call org.toshy.Plasma /org/toshy/Plasma org.toshy.Plasma GetActiveWindow`.
+  Devuelve `NO_DATA` hasta el primer cambio de ventana.
+- El aviso "DE or window manager not in desktop_env_names list: 'CataDesk'" no
+  afecta, porque Toshy elige el método por el gestor de ventanas
+  (`kwin_wayland`), no por el escritorio.
+
+## Otros pendientes
+
+- **Apagado de pantalla por inactividad** en CataDesk: todavía no está
+  configurado.
+- **Logo de CataBar:** resuelto. La manzana es un icono simbólico propio
+  (`data/icons/hicolor/scalable/apps/catadesk-apple-symbolic.svg`, sacado de
+  McMojave-circle-light) que GTK pinta con el color del texto (blanca en modo
+  oscuro). CataBar agrega `data/icons` a la ruta de iconos.
+- **Menú global de Thunar:** requiere compilar `appmenu-gtk-module`, que Fedora
+  no empaqueta. Esto quedó sin respuesta del usuario.
+
+## Cómo probar sin cerrar sesión
+
+Hay un KWin anidado aislado. Ver la memoria `nested-compositor-tests`:
+- `kwin_wayland --virtual --no-lockscreen` dentro de `dbus-run-session`, con
+  `XDG_CONFIG_HOME` aislado.
+- Capturas por D-Bus con `org.kde.KWin.ScreenShot2` y
+  `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`.
+- Las apps X11 deben usar el `DISPLAY` del XWayland anidado.
+- Los procesos se terminan por PID.
+
+Este método no reproduce lo que pasa solo en el hardware real (gestos del
+trackpad, direct scanout). Además, en el KWin anidado las superficies layer-shell
+(barra, dock) no salen en las capturas de ScreenShot2: para ver el dock, dibujar
+su lienzo en un `cairo.ImageSurface` llamando a `Dock._draw`.
+
+Para recargar un efecto o script en la sesión real sin cerrar sesión, usar el
+D-Bus de `org.kde.KWin` en `/Effects` con `unloadEffect` y `loadEffect`.
+
+## CataLaunch (Launchpad), 2026-12-04
+
+- Paquete `catalaunch/`, solo para CataDesk. Lo arranca el supervisor (oculto) y
+  `~/.local/bin/launchpad` lo abre o cierra con `--toggle`. En XFCE ese script
+  sigue abriendo rofi.
+- **Hecho (v1):**
+  - fondo desenfocado (caché en `~/.cache/catalaunch/`) y búsqueda;
+  - páginas de 7×5 con puntos, deslizamiento con 2 dedos, rueda y teclado;
+  - reordenar arrastrando, también entre páginas;
+  - carpetas: crear, abrir, renombrar, sacar apps y se deshacen al quedar con una;
+  - animación de apertura y cierre.
+- **Dock:** pasó a la capa OVERLAY para verse sobre el Launchpad. Al usar otra
+  app desde el dock, el Launchpad se cierra (acción D-Bus `hide`), y el icono de
+  Launchpad ya no rebota.
+- **Probado:**
+  - en KWin anidado: escenarios renderizados a PNG, IPC (`--toggle`, `hide` y
+    `--quit`), y eventos simulados de scroll, clic, teclado y arrastre;
+  - sin pantalla: el modelo (`catalaunch/layout.py`).
+- **Falta probar en la sesión real:**
+  - que la sensibilidad del deslizamiento de 2 dedos sea la correcta (`SWIPE_GAIN`
+    en `catalaunch/grid.py`);
+  - que el dock quede encima y la barra debajo;
+  - el campo de búsqueda y el nombre de la carpeta, que son widgets GTK y no salen
+    en los PNG.
+- **Hecho en el lote 4:** pellizco de 4 dedos, F4 y el modo de edición con la ✕
+  (ver al final).
+
+## Lote 1 "100 % Catalina" (visual), 2026-12-04
+
+Restricción del equipo: **MacBookAir7,2, Intel HD 6000, 1440×900**. Nada de
+efectos que se recalculen en cada cuadro.
+
+- **Desenfoque falso** (`catabar/wallpaper.py`): fondo desenfocado con la CPU una
+  vez (2,2 s; desde la caché `~/.cache/catadesk/`, 0,04 s). `Backdrop` pinta el
+  recorte en la barra (`catabar/bar.py`) y en el dock (`catadock/dock.py`);
+  `catalaunch/background.py` lo usa con `dim=0.22`. La barra quedó en
+  `rgba(246,246,246,0.70)`. Límite: si una ventana pasa por detrás del dock
+  (pantalla completa), el dock sigue mostrando el fondo de pantalla.
+- **KWin** (`scripts/install-wayland.sh`): `blur` y `squash` apagados;
+  `overview`, `windowview` y `magiclamp` encendidos; esquina inferior izquierda
+  → overview (la superior izquierda, que es la de KWin por defecto, chocaba con
+  la manzana). Atajos: Overview = ⌘W + `Launch (A)` (F3 de la Mac, con
+  `hid_apple fnmode=3`); ExposeClass = Ctrl+↓.
+- **Falta probar en la sesión real:** F3, que el genio vaya hacia el dock
+  (CataDock no publica la geometría del icono; si se ve mal, volver a
+  `squash`) y la fluidez del overview.
+- **Siguientes lotes:** Spotlight + ⌘Tab; notificaciones, modo oscuro y bloqueo;
+  el resto del dock y del Launchpad.
+
+## Lote 2: Spotlight y ⌘Tab, 2026-12-04
+
+- **Teclas con Toshy en CataDesk:** Toshy no reconoce el escritorio "CataDesk"
+  y usa sus valores generales: ⌘Espacio → **Alt+F1**, ⌘Tab → **Alt+Tab**,
+  ⌘` → Alt+`.
+- **Spotlight** = `cataspot/` (GTK + layer-shell, capa OVERLAY, teclado
+  exclusivo). Es una superficie transparente de pantalla completa: un clic fuera
+  del panel lo cierra. Lo lanza el supervisor (oculto). Se abre con:
+  - el atajo "CataDesk Spotlight" (Alt+F1) de `kwin/catadesk-bridge`;
+  - la lupa de CataBar (`catabar/right/spotlight.py`, solo en Wayland);
+  - `python3 -m cataspot --toggle` (o `--show --query TEXTO`, útil para probar).
+
+  D-Bus: `io.github.catadesk.CataSpot` `/io/github/catadesk/Spotlight`
+  `io.github.catadesk.Spotlight.Toggle|Show|Hide`. Las búsquedas están en
+  `cataspot/search.py`, que se puede probar sin pantalla.
+- **⌘Tab** = selector de KWin (tabbox) con diseño propio
+  `kwin/catadesk-switcher` (QML), enlazado en `~/.local/share/kwin/tabbox/`.
+  kwinrc `[TabBox]`: LayoutName=catadesk-switcher, ApplicationsMode=1 (una
+  entrada por app), DesktopMode=0 (todos los escritorios), HighlightWindows=false.
+  El nombre de la app sale de `~/.cache/catadesk/app-names.json`, que escribe
+  CataBar. QML necesita `QML_XHR_ALLOW_FILE_READ=1` (agregado en
+  `session/catadesk-session`, aplica al volver a entrar); sin eso usa la última
+  parte del título.
+- **Probado:** búsquedas (cuentas, apps, plocate en 0,2 s); Spotlight en la
+  sesión real (capturas); atajo Alt+F1 invocado por kglobalaccel; QML del
+  selector dibujado fuera de KWin con PySide6 y módulos simulados.
+- **Falta probar a mano:** ⌘Espacio y ⌘Tab con el teclado (no se pueden simular
+  con el modificador apretado) y el selector dentro de KWin.
+- **Ojo al probar:** `catabar --replace` desde una terminal compite con el
+  supervisor, que reinicia su propia barra y se rinde tras 5 intentos. Para
+  probar cambios, mejor matar el proceso y dejar que el supervisor lo
+  reinicie.
+- Para capturas con ScreenShot2: el formato 16 (RGBX8888) tiene R y B al revés
+  respecto de cairo.
+
+## Lote 3: notificaciones, modo oscuro y bloqueo, 2026-12-04
+
+- **CataNotify** (`catanotify/`): servidor `org.freedesktop.Notifications`
+  propio (spec 1.2: acciones, image-data, image-path, desktop-entry, urgencia,
+  transient, resident). Lo lanza el supervisor en lugar de xfce4-notifyd (en XFCE
+  sigue xfce4-notifyd). Toma el nombre con REPLACE y **sin** ALLOW_REPLACEMENT: si
+  lo permitiera, xfce4-notifyd (que sí pide reemplazar) se lo quitaría.
+  - `server.py`: D-Bus e historial (`~/.cache/catadesk/notifications.json`, 100
+    como máximo, sin las imágenes en memoria).
+  - `banners.py`: los globos van en una superficie layer-shell OVERLAY arriba a
+    la derecha. Para entrar se anima el margen de la superficie (KWin solo la
+    mueve). **Gtk.Revealer no anima en una superficie layer-shell que empieza
+    vacía**: se quedaba a 200 px sin desplegarse.
+  - `center.py`: el Centro, en una superficie de pantalla completa transparente
+    (un clic fuera cierra) con un Revealer, que ahí sí funciona.
+  - D-Bus del Centro: `io.github.catadesk.CataNotify`
+    `/io/github/catadesk/NotificationCenter` `Toggle|Show|Hide`. El icono de
+    la barra está en `catabar/right/spotlight.py` (`NotificationCenter`).
+- **Modo oscuro** (`catabar/appearance.py`): la fuente de verdad es gsettings
+  `org.gnome.desktop.interface color-scheme`. `set_dark()` cambia tema GTK
+  (gsettings y xsettings de xfconf), xfwm4, Plank, la decoración Aurorae
+  (McMojave = oscura, en `themes/aurorae/McMojave`, del mismo commit que la
+  clara) y un fondo opcional por modo. Primero cambia el fondo y al final
+  color-scheme, porque las demás piezas reaccionan a color-scheme y releen el
+  fondo. `Styles(nombre)` carga `data/<nombre>.css` y, en oscuro,
+  `<nombre>-dark.css` encima. El dock cambia sus colores de cairo.
+  El supervisor tiene `ReloadWallpaper` para reiniciar swaybg con el fondo nuevo.
+  No hay fondo de noche de Catalina en `~/Pictures/Fondos`: si se agrega uno,
+  ponerlo en `dark_wallpaper` de `[appearance]`.
+- **Pantalla de bloqueo**: kscreenlocker no puede cargar temas propios sin el
+  packagestructure `Plasma/LookAndFeel` (viene con plasma-workspace), así que
+  siempre usa su pantalla de respaldo, que importa
+  `org.kde.plasma.private.sessions` (nuestro sustituto en `session/qml`).
+  `SessionManagement.qml` ahora es un Item que cubre la pantalla y carga
+  `CataLock.qml` con un Loader:
+  - CataLock es **solo visual**. La contraseña se escribe en el campo real de
+    la pantalla de respaldo, que sigue con el foco debajo, y el desbloqueo lo
+    hace su código. CataLock encuentra ese campo (`echoMode == Password`) para
+    mostrar los puntos.
+  - Si CataLock.qml falla, el Loader queda vacío y se ve la pantalla azul, que
+    funciona igual. **Un error en SessionManagement.qml sí rompe el bloqueo**:
+    mantenerlo mínimo.
+  - El fondo es `~/.cache/catadesk/lockscreen.png`, que genera CataBar
+    (`wallpaper.export_lockscreen`).
+  - La API de la pantalla de respaldo (extraída del binario): `authenticator`
+    con `startAuthenticating()`, `respond()`, `busy`, `failed`, `succeeded`,
+    `infoMessage`, `errorMessage` y `promptForSecret`, más
+    `kscreenlocker_userName` y `kscreenlocker_userImage`.
+  - Para probar sin bloquear:
+    `QML_IMPORT_PATH=~/CataBar/session/qml /usr/libexec/kscreenlocker_greet --testing`
+    (se cierra al escribir la contraseña).
+- **Pantalla al bloquear**: el supervisor escucha
+  `org.freedesktop.ScreenSaver.ActiveChanged` y apaga la pantalla 60 s después
+  (`kscreen-doctor --dpms off`). El bloqueo por inactividad es el de KWin (5 min
+  por defecto).
+- **Probado (lote 3):** globos, Centro y Spotlight capturados en claro y
+  oscuro en la sesión real; la pantalla de bloqueo, en el bloqueador real con
+  `--testing` (se ve bien y sin errores) y en PySide6 con un campo simulado
+  (encuentra el campo y muestra los puntos y Bloq Mayús).
+- **Falta probar a mano:** desbloquear escribiendo la contraseña (primero con
+  `--testing` y después con un bloqueo de verdad) y el apagado de pantalla al
+  minuto de bloquear.
+
+## Lote 4: dock y Launchpad, 2026-12-04
+
+- **F4 y pellizco** (`kwin/catadesk-gestures`): script **QML** de KWin
+  (`declarativescript`), porque los gestos de touchpad (`PinchGestureHandler`)
+  solo existen en QML. Llama por `DBusCall` a la interfaz nueva de CataLaunch:
+  `io.github.catadesk.CataLaunch` `/io/github/catadesk/Launchpad`
+  `io.github.catadesk.Launchpad.Toggle|Show|Hide`. F4 de la MacBook = "Launch (B)".
+  Pellizco: 4 dedos juntando abre, separando cierra.
+- **Dock** (`catadock/dock.py`):
+  - La superficie ahora tiene margen 0 y mide `CANVAS_H = SURFACE_H +
+    BOTTOM_MARGIN`. El contenido se dibuja igual que antes, corrido `shift`
+    píxeles hacia abajo al ocultarse. `_pos(event)` pasa los eventos a
+    coordenadas del contenido: **usarlo en todo evento nuevo**.
+  - Ocultación automática: oculto, la región de entrada es una franja de 2 px
+    en el borde (`REVEAL_STRIP`). Visible, la región llega hasta el borde para
+    que el puntero abajo del todo no lo vuelva a esconder. Se oculta 350 ms
+    después de que el puntero se va (no con un menú abierto, al arrastrar ni
+    con un archivo encima). Oculto, la zona exclusiva es 0.
+  - Preferencias en `~/.config/catadock/settings.json` (`catadock/settings.py`).
+  - Globos (`catadock/badges.py`): señal `com.canonical.Unity.LauncherEntry.Update`.
+    Se guarda por id y por su última parte (Firefox manda `firefox.desktop`).
+    Se borra cuando el emisor deja el bus. Por eso, para probar, **`gdbus emit`
+    no sirve** (se desconecta enseguida): usar un proceso que siga conectado.
+  - Pilas (`catadock/stacks.py`): item `kind="stack"`. Lee la carpeta solo
+    cuando su `Gio.FileMonitor` avisa (`top_stale`), no en cada cuadro. El menú
+    es un `Gtk.Menu` (lista), no la cuadrícula de macOS.
+  - Soltar archivos: Gtk DnD con `text/uri-list`. La papelera usa
+    `Gio.File.trash`, la pila `Gio.File.move` (sin sobrescribir) y una app
+    `launch_uris`.
+- **Launchpad: modo de edición** (`catalaunch/grid.py`, `catalaunch/uninstall.py`):
+  - Se entra manteniendo apretado un icono 0,7 s. Se redibuja con un timeout de
+    33 ms (~30 cuadros por segundo), no con el tick.
+  - Los iconos girados se precalculan en 9 ángulos (`_rotated`, `_rot_cache`).
+    Girarlos en cada cuadro costaba 12,5 ms y así cuesta 8,1 ms, contra 5,8 ms
+    del Launchpad quieto (1440×900, medido en esta máquina). Recortar a un
+    rectángulo girado lo empeoraba (25 ms).
+  - La ✕ sale en Flatpak y en apps de paquetes RPM con su .desktop en
+    `/usr/share/applications`, menos `PROTECTED_PREFIXES`. Con un solo
+    `rpm -qf` asíncrono para todos los archivos. Nunca se borra directo: se abre
+    `xfce4-terminal` con `sudo dnf remove <paquete>` o `flatpak uninstall`.
+- **Icono del Launchpad**: `view-app-grid` no existe en Catalina-reloaded y el
+  dock dejaba el hueco vacío. Ahora es `data/icons/.../catadesk-launchpad.svg`
+  (diseño propio). `~/.local/share/applications/launchpad.desktop` no está en
+  el repo: lo actualiza `install-wayland.sh`.
+- **Falta probar a mano:** el pellizco, la ocultación automática con el
+  puntero, soltar un archivo y el menú de la pila (no puedo mover el puntero
+  desde aquí).
+
+## Arreglo del bloqueo, 2026-12-04
+
+- **Síntoma:** con CataLock no se podía desbloquear.
+- **Flujo real de la pantalla de respaldo** (Greeter.qml, sacado del binario,
+  comprimido con zstd): Enter → `authenticator.startAuthenticating()`. Cuando
+  PAM pide la contraseña (`promptForSecretChanged`), le manda
+  `respond(texto del campo real)`. Después de cada intento le devuelve el foco
+  a su campo (`resetFocus`).
+- **Causa probable:** CataLock dependía de darle el foco al campo real,
+  escondido debajo. Si el foco no llegaba, lo escrito no llegaba a PAM.
+- **Arreglo:** CataLock tiene su propio `TextInput`, con el foco siempre (un
+  reloj lo recupera), y copia el texto al campo real. Enter llama a
+  `startAuthenticating()`, como el original. Si falla, se borra y se sacude.
+  Probado con PySide6 y un verificador falso que imita ese flujo (también el
+  robo de foco): una contraseña mala falla y la buena llega entera.
+- **No hacer:** reintentar `startAuthenticating()` con un reloj. Cada intento
+  hace que la pantalla de respaldo mande lo que haya en el campo (vacío) y
+  cuenta como contraseña incorrecta.
+- En el registro son normales "Worker not ready yet" al arrancar y "Received
+  prompt response, but no pending prompt": salen también sin CataLock.
+- Los `console.log` de QML no aparecen en el journal (Fedora apaga el nivel
+  debug): usar `console.warn`.
+- **Para volver a la pantalla azul** (siempre funciona): renombrar
+  `session/qml/org/kde/plasma/private/sessions/CataLock.qml`. El Loader queda
+  vacío.
+
+## Bloqueo: error de kscreenlocker 6.8.4 (resuelto el 2026-12-04, ver abajo)
+
+Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
+
+- **Causa 1, huella:** kscreenlocker siempre arranca también el servicio PAM
+  `kde-fingerprint`. Sin `/etc/pam.d/kde-fingerprint` PAM usa `other`
+  (pam_deny): la huella "falla" (código 7) en bucle. Arreglo:
+  `session/pam.d/kde-fingerprint` (pam_fprintd). Sin lector responde 9 y
+  kscreenlocker la marca no disponible. Instalado con sudo.
+- **Causa 2, el QML de respaldo** (sacado del binario, recurso zstd): Enter llama
+  a `startAuthenticating()`, que no hace nada si PAM ya espera la contraseña,
+  y `onPromptForSecretChanged` llama a `respond()` al instante, antes de que la
+  pregunta quede registrada ("no pending prompt"). PAM espera para siempre.
+  Mientras PAM espera, `busy` es false y `promptForSecret` = "Password: ".
+- **Arreglo:** `Unlock.qml` (lo carga `SessionManagement.qml`). Campo propio
+  invisible. Con Enter responde si PAM espera; si no, llama a
+  `startAuthenticating()` y responde 200 ms después de la pregunta. Tras un
+  fallo el estado vuelve a Idle y el siguiente Enter empieza de nuevo.
+  `promptForSecret` no se borra tras un fallo (queda el texto viejo).
+- **Verificado** con `--testing` y un SessionManagement de prueba que escribe
+  dos contraseñas falsas: las dos llegan a PAM (`unix_chkpwd res=failed` ×2).
+  Falta que el usuario pruebe la contraseña correcta:
+  `scripts/probar-bloqueo.sh` (sin argumentos; registro en
+  `~/.cache/catadesk/probar-bloqueo.log`).
+- Si se queda bloqueado: desde un TTY, `loginctl unlock-session <id>`. No hace
+  falta cerrar la sesión.

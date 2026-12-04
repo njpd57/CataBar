@@ -1,0 +1,6 @@
+/* CataDock — estilo macOS Catalina.
+   El dock se dibuja con cairo (catadock/dock.py); aquí solo queda la ventana
+   transparente. Los colores del fondo y de la etiqueta están en dock.py. */
+#catadock {
+  background-color: transparent;
+}

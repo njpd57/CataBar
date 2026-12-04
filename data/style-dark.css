@@ -1,0 +1,35 @@
+/* CataBar — modo oscuro (se carga encima de style.css). */
+
+#catabar {
+  background-color: rgba(30, 30, 32, 0.62);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.45);
+}
+#catabar .item,
+#catabar .item > box > label,
+#catabar .item > box > image {
+  color: #f2f2f2;
+}
+#catabar .item.open > box > label,
+#catabar .item.open > box > image {
+  color: #ffffff;
+}
+
+menu.catamenu .header label {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.catapopup {
+  background-color: rgba(44, 44, 46, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f2f2f2;
+}
+.catapopup .popup-title {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+#cataosd .osd-box {
+  background-color: rgba(40, 40, 42, 0.85);
+}
+#cataosd .osd-box image {
+  color: rgba(240, 240, 240, 0.9);
+}

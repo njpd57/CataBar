@@ -1,0 +1,105 @@
+/* CataSpot (Spotlight) — estilo macOS Catalina, modo claro.
+   La ventana es transparente; solo se ve #cataspot-panel. Sin desenfoque real:
+   un gris claro casi opaco, para no cargar la GPU. */
+
+#cataspot {
+  background-color: transparent;
+}
+
+#cataspot-panel {
+  background-color: rgba(236, 236, 236, 0.985);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 11px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+  font-family: "Inter", "Cantarell", sans-serif;
+  color: #1d1d1f;
+}
+
+#cataspot-panel .searchrow {
+  padding: 9px 14px;
+  min-height: 34px;
+}
+
+#cataspot-panel .glass {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+#cataspot-entry {
+  font-size: 22px;
+  font-weight: 300;
+  color: #1d1d1f;
+  caret-color: #1d1d1f;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+  min-height: 32px;
+}
+#cataspot-entry selection {
+  background-color: rgba(45, 111, 219, 0.30);
+  color: #1d1d1f;
+}
+
+#cataspot-panel .results {
+  border-top: 1px solid rgba(0, 0, 0, 0.10);
+}
+
+#cataspot-panel separator {
+  background-color: rgba(0, 0, 0, 0.10);
+  min-width: 1px;
+}
+
+#cataspot-list,
+#cataspot-panel scrolledwindow,
+#cataspot-panel viewport {
+  background: transparent;
+  border: none;
+}
+
+#cataspot-list row {
+  padding: 3px 10px;
+  border-radius: 0;
+  color: #1d1d1f;
+  font-size: 13px;
+  outline: none;
+}
+#cataspot-list row:selected,
+#cataspot-list row:selected:focus,
+#cataspot-list row:selected:hover {
+  background-color: #2d6fdb;
+  background-image: none;
+  box-shadow: none;
+}
+#cataspot-list row:hover:not(:selected) {
+  background-color: transparent;
+  background-image: none;
+}
+#cataspot-list row:selected label,
+#cataspot-list row:selected .dim {
+  color: #ffffff;
+}
+
+#cataspot-panel .section {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.50);
+  padding: 7px 10px 2px 10px;
+}
+
+#cataspot-panel .dim {
+  color: rgba(0, 0, 0, 0.50);
+  font-size: 12px;
+}
+
+#cataspot-preview {
+  padding: 0 18px;
+}
+#cataspot-preview .pv-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+#cataspot-preview .pv-title.big {
+  font-size: 34px;
+  font-weight: 300;
+}

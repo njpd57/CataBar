@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [{ "Name": "CataDesk" }],
+        "Description": "Selector de apps estilo macOS Catalina (⌘Tab): iconos grandes en una fila",
+        "Icon": "preferences-system-windows-switcher",
+        "Id": "catadesk-switcher",
+        "License": "GPL",
+        "Name": "CataDesk: ⌘Tab",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

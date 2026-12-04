@@ -1,0 +1,3 @@
+McMojave-light (decoración Aurorae para KWin)
+Autor: Vince Liuice — https://github.com/vinceliuice/McMojave-kde
+Commit a1745e9 (2024-10-20). Licencia GPLv3 (ver LICENSE).

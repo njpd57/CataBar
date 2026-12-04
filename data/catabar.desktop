@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CataBar
+Comment=Barra superior estilo macOS Catalina
+Exec=catabar
+Icon=start-here-symbolic
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-XFCE-Autostart-Override=true

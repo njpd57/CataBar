@@ -1,0 +1,74 @@
+/* CataBar — estilo macOS Catalina.
+   Para personalizar sin tocar este archivo: ~/.config/catabar/style.css */
+
+#catabar {
+  background-color: rgba(246, 246, 246, 0.70);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+}
+
+#catabar .layout {
+  padding: 0 4px;
+}
+
+#catabar .item {
+  background-color: transparent;
+  color: #1d1d1f;
+  font-family: "Inter", "Cantarell", sans-serif;
+  font-size: 13px;
+}
+
+/* Solo el contenido directo del botón: los menús se enganchan al botón y en
+   GTK3 heredan su estilo, así que una regla más amplia los alcanzaría. */
+#catabar .item > box > label,
+#catabar .item > box > image {
+  color: #1d1d1f;
+}
+
+/* Menú abierto: resaltado azul como en Catalina */
+#catabar .item.open {
+  background-color: #2d6fdb;
+}
+#catabar .item.open > box > label,
+#catabar .item.open > box > image {
+  color: #ffffff;
+}
+
+#catabar .appname > box > label {
+  font-weight: 700;
+}
+
+/* Menús desplegables */
+menu.catamenu .header label {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* Paneles propios (volumen, calendario) */
+.catapopup {
+  background-color: rgba(244, 244, 244, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 6px;
+}
+
+.catapopup-content {
+  padding: 10px 14px 8px 14px;
+  font-family: "Inter", "Cantarell", sans-serif;
+  font-size: 13px;
+}
+
+.catapopup .popup-title {
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Aviso de volumen y brillo (CataDesk) */
+#cataosd {
+  background-color: transparent;
+}
+#cataosd .osd-box {
+  background-color: rgba(232, 232, 232, 0.88);
+  border-radius: 18px;
+  padding: 26px 19px 22px 19px;
+}
+#cataosd .osd-box image {
+  color: rgba(30, 30, 30, 0.85);
+}

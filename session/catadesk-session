@@ -1,0 +1,32 @@
+#!/bin/bash
+# Sesión CataDesk: KWin en Wayland + CataBar + CataDock, sin Plasma.
+# La lanza LightDM desde /usr/share/wayland-sessions/catadesk.desktop.
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/catadesk"
+mkdir -p "$LOG"
+[ -f "$LOG/session.log" ] && mv -f "$LOG/session.log" "$LOG/session.log.old"
+exec >"$LOG/session.log" 2>&1
+
+export XDG_CURRENT_DESKTOP=CataDesk
+export XDG_SESSION_DESKTOP=catadesk
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM="wayland;xcb"
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export XCURSOR_THEME="$(xfconf-query -c xsettings -p /Gtk/CursorThemeName 2>/dev/null || echo Adwaita)"
+export XCURSOR_SIZE=24
+# La pantalla de bloqueo de KWin necesita un módulo de Plasma que no está
+# instalado. session/qml trae un sustituto mínimo (sin él no se puede desbloquear).
+export QML_IMPORT_PATH="$DIR/session/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+# CataDock captura las ventanas minimizadas para mostrar su miniatura
+# (org.kde.KWin.ScreenShot2). KWin solo lo permite a programas autorizados por
+# un .desktop, cosa que un script de Python no puede cumplir. Con esto, cualquier
+# app de esta sesión puede sacar capturas sin pedir permiso (como en X11).
+export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
+
+# El selector ⌘Tab (kwin/catadesk-switcher) lee los nombres de las apps de un
+# archivo que escribe CataBar; QML solo lee archivos locales con esto.
+export QML_XHR_ALLOW_FILE_READ=1
+
+echo "CataDesk: inicio $(date)"
+exec kwin_wayland --xwayland --exit-with-session "$DIR/session/supervisor.py"
