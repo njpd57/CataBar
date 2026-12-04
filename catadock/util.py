@@ -27,6 +27,20 @@ def rounded(cr, x, y, w, h, r):
     cr.close_path()
 
 
+def rounded_top(cr, x, y, w, h, r, close=True):
+    """Rectángulo con solo las esquinas de arriba redondeadas (el dock de
+    Catalina, pegado al borde inferior). Con close=False el camino queda
+    abierto abajo: sirve para trazar el borde sin la línea inferior."""
+    r = min(r, w / 2, h)
+    cr.new_sub_path()
+    cr.move_to(x, y + h)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.line_to(x + w, y + h)
+    if close:
+        cr.close_path()
+
+
 LAUNCHPAD_ID = "launchpad.desktop"
 
 

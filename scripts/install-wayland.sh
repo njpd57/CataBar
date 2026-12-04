@@ -6,8 +6,8 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 
-for cmd in kwin_wayland kwriteconfig6 swaybg; do
-  command -v "$cmd" >/dev/null || { echo "Falta $cmd: sudo dnf install kwin swaybg"; exit 1; }
+for cmd in kwin_wayland kwriteconfig6; do
+  command -v "$cmd" >/dev/null || { echo "Falta $cmd: sudo dnf install kwin"; exit 1; }
 done
 
 # 1. Scripts y efecto de KWin (enlaces al repo, así se actualizan solos).

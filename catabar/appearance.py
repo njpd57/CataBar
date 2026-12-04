@@ -84,7 +84,7 @@ def _kwin_reconfigure():
 
 def _set_wallpaper(path):
     """Cambia el fondo en xfconf (todas las pantallas y espacios de XFCE). En
-    CataDesk el supervisor lo lee al reiniciar swaybg; se lo pide por D-Bus."""
+    CataDesk catadesktop lo vuelve a leer: el supervisor se lo pide (D-Bus → SIGHUP)."""
     try:
         out = subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-l"],
                              capture_output=True, text=True, timeout=5).stdout

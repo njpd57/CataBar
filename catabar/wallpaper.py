@@ -28,7 +28,7 @@ BLUR_WIDTH = 48         # ancho de la imagen más reducida (menos = más desenfo
 
 
 def wallpaper():
-    """El fondo de XFCE, el mismo que usa session/supervisor.py para swaybg."""
+    """El fondo de XFCE, el mismo que muestra catadesktop."""
     try:
         out = subprocess.run(["xfconf-query", "-c", "xfce4-desktop", "-l", "-v"],
                              capture_output=True, text=True, timeout=5).stdout
@@ -42,7 +42,7 @@ def wallpaper():
 
 
 def _blur(src, width, height):
-    """Recorta `src` para llenar width×height (como swaybg -m fill) y lo desenfoca."""
+    """Recorta `src` para llenar width×height (como catadesktop, "fill") y lo desenfoca."""
     sw, sh = src.get_width(), src.get_height()
     k = max(width / sw, height / sh)
     cw, ch = int(width / k), int(height / k)

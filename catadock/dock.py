@@ -20,7 +20,8 @@ from catabar.wallpaper import Backdrop
 from . import launchers, settings, stacks
 from .badges import Badges
 from .thumbnails import Thumbnailer
-from .util import LAUNCHPAD_ID, hide_launchpad, launch as _launch, rounded as _rounded
+from .util import LAUNCHPAD_ID, hide_launchpad, launch as _launch, rounded as _rounded, \
+    rounded_top as _rounded_top
 
 ICON = 48               # tamaño de los iconos en reposo
 ZOOM_SIZE = 80          # tamaño del icono bajo el puntero
@@ -42,7 +43,7 @@ HIDE_SHIFT = BAR_H + BOTTOM_MARGIN + 4   # cuánto baja el dock al ocultarse
 HIDE_DELAY_MS = 350
 REVEAL_STRIP = 2        # alto de la franja que muestra el dock oculto
 BADGE_RED = (0.93, 0.23, 0.21)
-RADIUS = 16
+RADIUS = 4               # esquinas de arriba: casi rectas, como en Catalina (medido)
 
 BOUNCE_H = 20           # altura del rebote
 BOUNCE_PERIOD = 0.6     # segundos por salto
@@ -719,21 +720,26 @@ class Dock(Gtk.ApplicationWindow):
         cr.translate(0, self.shift)
 
         bx, by, bw, bh = self.bar_rect
+        # Como en Catalina, el fondo baja hasta el borde de la pantalla (cubre
+        # BOTTOM_MARGIN) y solo las esquinas de arriba son redondeadas.
+        sh = bh + BOTTOM_MARGIN
         # Desenfoque "falso" (catabar/wallpaper.py): el lienzo llega al borde
         # inferior de la pantalla, y el contenido está corrido `shift` hacia abajo.
         cr.save()
-        _rounded(cr, bx, by, bw, bh, RADIUS)
+        _rounded_top(cr, bx, by, bw, sh, RADIUS)
         cr.clip()
         mon_h = self.backdrop.screen_height(self.canvas)
         origin = (0, mon_h - self.canvas.get_allocated_height() + self.shift)
-        self.backdrop.paint(cr, self.canvas, bx, by, bw, bh, origin)
+        self.backdrop.paint(cr, self.canvas, bx, by, bw, sh, origin)
         cr.restore()
-        _rounded(cr, bx + 0.5, by + 0.5, bw - 1, bh - 1, RADIUS)
+        _rounded_top(cr, bx, by, bw, sh, RADIUS)
         if self.dark:
             cr.set_source_rgba(40 / 255, 40 / 255, 42 / 255, 0.55)
         else:
             cr.set_source_rgba(246 / 255, 246 / 255, 246 / 255, 0.50)
-        cr.fill_preserve()
+        cr.fill()
+        # Borde fino arriba y a los lados; abajo no (toca el borde de la pantalla).
+        _rounded_top(cr, bx + 0.5, by + 0.5, bw - 1, sh, RADIUS, close=False)
         cr.set_source_rgba(1, 1, 1, 0.18 if self.dark else 0.45)
         cr.set_line_width(1)
         cr.stroke()

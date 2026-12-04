@@ -183,11 +183,11 @@ class Supervisor:
         if not TEST:
             self.export_env()
             self.sync_theme()
-        wp = wallpaper()
-        bg = ["swaybg", "-i", wp, "-m", "fill"] if wp else ["swaybg", "-c", "#3b4a6b"]
         py = sys.executable
         self.children = [
-            Child("fondo", bg, restart=True),
+            # El fondo (catadesktop, antes swaybg): toma el de XFCE solo y es
+            # una ventana "desktop" para que Overview lo muestre.
+            Child("fondo", [py, "-m", "catadesktop"], restart=True, cwd=ROOT),
             # Globos y Centro de notificaciones estilo Catalina (en XFCE sigue xfce4-notifyd).
             Child("notificaciones", [py, "-m", "catanotify"], restart=True, cwd=ROOT),
             Child("polkit", ["/usr/libexec/xfce-polkit"], restart=True),
@@ -225,14 +225,13 @@ class Supervisor:
             GLib.idle_add(self.reload_wallpaper)
 
     def reload_wallpaper(self):
-        """Vuelve a leer el fondo de xfconf (lo cambia el modo oscuro) y reinicia swaybg."""
-        wp = wallpaper()
+        """El fondo cambió en xfconf (lo cambia el modo oscuro): catadesktop lo
+        vuelve a leer con SIGHUP, sin reiniciarse (Overview no vería una
+        ventana de escritorio nueva)."""
         for c in self.children:
-            if c.name == "fondo":
-                c.argv = ["swaybg", "-i", wp, "-m", "fill"] if wp else ["swaybg", "-c", "#3b4a6b"]
-                if c.proc is not None:
-                    c.proc.send_signal(signal.SIGTERM)
-                log(f"fondo: {wp}")
+            if c.name == "fondo" and c.proc is not None:
+                c.proc.send_signal(signal.SIGHUP)
+                log(f"fondo: {wallpaper()}")
         return False
 
     # --- Pantalla ----------------------------------------------------------

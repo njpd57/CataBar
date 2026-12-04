@@ -220,7 +220,7 @@ efectos que se recalculen en cada cuadro.
   color-scheme, porque las demás piezas reaccionan a color-scheme y releen el
   fondo. `Styles(nombre)` carga `data/<nombre>.css` y, en oscuro,
   `<nombre>-dark.css` encima. El dock cambia sus colores de cairo.
-  El supervisor tiene `ReloadWallpaper` para reiniciar swaybg con el fondo nuevo.
+  El supervisor tiene `ReloadWallpaper`: le manda SIGHUP a catadesktop (antes reiniciaba swaybg).
   No hay fondo de noche de Catalina en `~/Pictures/Fondos`: si se agrega uno,
   ponerlo en `dark_wallpaper` de `[appearance]`.
 - **Pantalla de bloqueo**: kscreenlocker no puede cargar temas propios sin el
@@ -474,3 +474,42 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   controles, zip y carpeta; abrir y cerrar con la misma llamada.
 - **Probado por el usuario:** clic derecho → Vista rápida.
 - **Falta probar a mano:** ⌘Y, ← →, Enter, y en la sesión XFCE.
+
+## Mission Control negro → fondo propio (catadesktop), 2026-12-04
+
+- **Síntoma:** con 4 dedos hacia arriba (Overview) el fondo detrás de las
+  ventanas y las miniaturas de los escritorios se veían negros.
+- **Causa:** Overview dibuja el fondo con `DesktopBackgroundItem`, que busca una
+  ventana con `isDesktop()`. swaybg es layer-shell con namespace "wallpaper" y
+  KWin lo trata como ventana normal. KWin le da el tipo escritorio
+  (NET::Desktop) a las superficies layer-shell con namespace **"desktop"**.
+- **Arreglo:** `catadesktop/` reemplaza a swaybg (el supervisor lo lanza sin
+  argumentos y toma el fondo de xfconf como CataBar). Una superficie por
+  monitor, capa BACKGROUND, namespace "desktop". La imagen escalada a "fill"
+  queda en `~/.cache/catadesk/desktop-*.png` (6016×6016: 4 s la primera vez,
+  0,05 s desde la caché). Se escala al tamaño del **monitor**, no al de la
+  ventana: GTK primero da un tamaño provisional y escalar para ese duplicaba
+  el tiempo y además borraba la caché.
+- **Ojo:** Overview busca la ventana de escritorio al abrirse la primera vez y
+  no ve una que llegue después. Por eso catadesktop (1) al arrancar recarga el
+  efecto (`/Effects` unloadEffect + loadEffect "overview") y (2) al cambiar el
+  fondo **no se reinicia**: ReloadWallpaper del supervisor le manda SIGHUP y
+  cambia la imagen en las mismas ventanas.
+- swaybg ya no hace falta (se quitó del chequeo de install-wayland.sh).
+- **Probado:** Overview con el fondo (captura), KWin la ve como `desktopWindow`,
+  SIGHUP recarga sin reiniciar.
+- **Probado por el usuario:** el gesto de 4 dedos muestra el fondo.
+- **Falta probar a mano:** después de volver a entrar a la sesión (sin swaybg)
+  y el cambio a modo oscuro.
+- Base para los iconos del escritorio (pendiente): dibujarlos en esta misma
+  superficie.
+
+## Dock pegado al borde, 2026-12-04
+
+- El fondo del dock baja hasta el borde de la pantalla (cubre `BOTTOM_MARGIN`)
+  con solo las esquinas de arriba redondeadas (`catadock.util.rounded_top`),
+  como en Catalina. El borde fino se traza abierto abajo. El área de entrada,
+  la zona exclusiva y la ocultación no cambiaron. Probado con una captura.
+- Radio de las esquinas de arriba: `RADIUS = 4` (antes 16, más parecido a Big
+  Sur). Medido en una imagen de Catalina que pasó el usuario: la curva ocupa
+  un píxel con iconos de ~15,6 px, es decir 3–4 px con nuestros iconos de 48.
