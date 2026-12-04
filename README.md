@@ -148,6 +148,24 @@ cosas que XFCE en X11 no tiene:
     o un clic en el fondo salen. Las herramientas del sistema y las piezas de
     XFCE no tienen ✕ (`catalaunch/uninstall.py`).
 
+- **Capturas de pantalla** (`catashot/`, lote 5):
+  - **⌘⇧3** toda la pantalla; **⌘⇧4** arrastrar un área (los números junto a la
+    cruz son la posición y luego el tamaño); **⌘⇧4 y Espacio** elegir una
+    ventana (se tiñe de azul; sale con su sombra). Esc cancela.
+  - Con **Control** (⌘⌃⇧3, ⌘⌃⇧4) va al portapapeles en vez de a un archivo.
+  - **⌘⇧5**: panel con pantalla, ventana, área, **Opciones** (guardar en
+    Escritorio, Documentos, Imágenes o Portapapeles; temporizador de 5 o 10 s;
+    miniatura flotante) y Capturar. Sin grabación de video.
+  - Se guarda como `Captura de pantalla AAAA-MM-DD a la(s) HH.MM.SS.png` en el
+    Escritorio, con el sonido de la cámara. La **miniatura flotante** queda 5 s
+    abajo a la derecha: clic la abre, arrastrarla suelta el archivo en otra app
+    y deslizarla a la derecha la descarta.
+  - Las teclas: Toshy convierte ⌘⇧3/4 en Print y Shift+Print (con Control,
+    Ctrl+…). La ventana y ⌘⇧5 salen como Meta+Print y Meta+Shift+Print gracias
+    a un bloque en `~/.config/toshy/toshy_config.py` (tramo `user_apps`, solo
+    cuando el escritorio es CataDesk), porque Alt+Print es SysRq. Los atrapa
+    `kwin/catadesk-bridge`.
+
   `kwin/catadesk-swipe` es un efecto propio de 3 dedos que quedó desactivado:
   en el hardware real la ventana parpadeaba al terminar el gesto. No se instala.
 
@@ -170,6 +188,7 @@ Después cierra sesión y elige **CataDesk (Wayland)** en LightDM.
 | `kwin/catadesk-bridge` | Script de KWin que le pasa a CataBar y CataDock la lista de ventanas y la activa, y las teclas de volumen y brillo. |
 | `catadock/` | Dock: tus lanzadores de Plank (importados la primera vez a `~/.config/catadock/pinned.json`), punto de app abierta, nombre al pasar el mouse, menú con ventanas, Mantener en el Dock y Salir. Ampliación de iconos al pasar el mouse, rebote al abrir una app, ventanas minimizadas con su miniatura junto a la papelera, y arrastrar para reordenar (soltar entre las fijadas fija la app; sacar el icono hacia arriba la quita). Se dibuja con cairo en un solo lienzo (`catadock/dock.py`); las miniaturas salen de `catadock/thumbnails.py`. |
 | `catabar/osd.py` | Aviso de volumen y brillo estilo macOS. |
+| `catashot/` | **Capturas** (⌘⇧3/4/5). Pide la imagen a KWin (`org.kde.KWin.ScreenShot2`, `capture.py`), elige área o ventana en una superficie transparente que solo redibuja lo que cambia (`overlay.py`; la geometría de las ventanas la da un script de KWin de un solo uso, `windows.py`), muestra la miniatura flotante (`thumb.py`) y el panel de ⌘⇧5 (`panel.py`). Preferencias en `~/.config/catashot/settings.json`. D-Bus `io.github.catadesk.CataShot` `/io/github/catadesk/Screenshot` `io.github.catadesk.Screenshot.Screen|Area|Window(b clip)` y `Panel`. |
 | `catalaunch/` | **Launchpad** estilo Catalina. Arranca oculto con la sesión y se abre con el ítem Launchpad del dock (`~/.local/bin/launchpad` → `python3 -m catalaunch --toggle`; en XFCE sigue rofi). Fondo de pantalla desenfocado, búsqueda (se escribe directo; Enter abre, flechas eligen), cuadrícula 7×5 con páginas y puntos (2 dedos, rueda, ←/→, clic en los puntos o arrastrar el fondo), reordenar arrastrando (junto al borde cambia de página) y carpetas (soltar un icono sobre otro y esperar; clic en el nombre para renombrarla; sacar una app arrastrándola fuera del panel). Esc cierra la carpeta, borra la búsqueda o cierra el Launchpad. El orden queda en `~/.config/catalaunch/layout.json`. Capa TOP; el dock pasó a la capa OVERLAY para quedar encima. |
 
 ### Si algo falla
@@ -193,7 +212,7 @@ Después cierra sesión y elige **CataDesk (Wayland)** en LightDM.
   inactividad todavía no está configurado.
 - **Capturas sin permiso** (`KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1` en
   `session/catadesk-session`): CataDock lo necesita para las miniaturas de las
-  ventanas minimizadas. Con eso, cualquier app de la sesión CataDesk puede sacar
+  ventanas minimizadas, y CataShot para las capturas. Con eso, cualquier app de la sesión CataDesk puede sacar
   capturas de pantalla sin pedir permiso, como en X11. Si se quita, el dock
   muestra el icono de la app en vez de la miniatura.
 

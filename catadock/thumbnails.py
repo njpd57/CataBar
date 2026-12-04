@@ -37,8 +37,10 @@ def _read_all(fd):
     return b"".join(chunks)
 
 
-def _to_surface(data, meta):
-    """Bytes crudos + metadatos de KWin → cairo.ImageSurface reducida."""
+def decode(data, meta):
+    """Bytes crudos + metadatos de KWin → cairo.ImageSurface a tamaño real.
+
+    También lo usa CataShot (capturas de pantalla)."""
     w, h = int(meta.get("width", 0)), int(meta.get("height", 0))
     stride, fmt = int(meta.get("stride", 0)), int(meta.get("format", 0))
     if w <= 0 or h <= 0 or stride <= 0 or len(data) < stride * h:
@@ -54,8 +56,16 @@ def _to_surface(data, meta):
         print(f"catadock: formato de captura desconocido: {fmt}")
         return None
     opaque = fmt in (_QIMAGE_RGB32, _QIMAGE_RGBX8888)
-    src = cairo.ImageSurface.create_for_data(
+    return cairo.ImageSurface.create_for_data(
         buf, cairo.FORMAT_RGB24 if opaque else cairo.FORMAT_ARGB32, w, h, stride)
+
+
+def _to_surface(data, meta):
+    """Bytes crudos + metadatos de KWin → cairo.ImageSurface reducida."""
+    src = decode(data, meta)
+    if src is None:
+        return None
+    w, h = src.get_width(), src.get_height()
     k = min(1.0, THUMB_MAX / max(w, h))
     tw, th = max(1, round(w * k)), max(1, round(h * k))
     out = cairo.ImageSurface(cairo.FORMAT_ARGB32, tw, th)

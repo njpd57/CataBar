@@ -196,6 +196,8 @@ class Supervisor:
             Child("catadock", [py, "-m", "catadock"], restart=True, cwd=ROOT),
             Child("catalaunch", [py, "-m", "catalaunch"], restart=True, cwd=ROOT),
             Child("cataspot", [py, "-m", "cataspot"], restart=True, cwd=ROOT),
+            # Capturas de pantalla (⌘⇧3/4/5).
+            Child("catashot", [py, "-m", "catashot"], restart=True, cwd=ROOT),
         ]
         if TEST:
             self.children = [c for c in self.children

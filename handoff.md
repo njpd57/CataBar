@@ -394,7 +394,45 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
 - **Probado** en Xephyr: fondo, inicial, nombre, sesión recordada
   (CataDesk Wayland), botones, placeholder, puntos y flecha, contraseña falsa →
   PAM "Authentication failure" → campo vacío y nueva verificación.
-- **Falta:** login real con la contraseña correcta (activar con
-  `install-greeter.sh --activar`), menú de sesión con el mouse, varios
-  usuarios, y ver Plymouth al arrancar y apagar.
+- **Probado por el usuario en el equipo real** (2026-12-04): login con la
+  contraseña, menú de sesión con el mouse y Plymouth al arrancar y al apagar.
+- **Falta:** varios usuarios (hoy hay uno solo).
 
+
+## Lote 5: capturas de pantalla (CataShot), 2026-12-04
+
+- **Teclas con Toshy en CataDesk:** ⌘⇧3 → Print, ⌘⇧4 → Shift+Print, con Control
+  → Ctrl+… (portapapeles). ⌘⇧4 y luego Espacio: Toshy manda la tecla de
+  ventana (es su "4-then-Space"). Su valor general para la ventana es
+  Alt+Print, que en muchos teclados es SysRq, y ⌘⇧5 no tenía salida. Por eso
+  en `~/.config/toshy/toshy_config.py`, tramo `user_apps` (sobrevive a las
+  actualizaciones), hay un bloque con `set_custom_output` solo si
+  `DESKTOP_ENV == 'catadesk'`: ventana → Meta+Print (Ctrl+Meta+Print al
+  portapapeles), ⌘⇧5 → Meta+Shift+Print. **No está en el repo**: si se
+  reinstala Toshy desde cero, hay que volver a ponerlo (ver README).
+- `kwin/catadesk-bridge` registra los 7 atajos y llama a
+  `io.github.catadesk.Screenshot` (`Screen|Area|Window(b clip)`, `Panel`).
+  Con el selector abierto, Window cambia de modo (así llega el Espacio).
+- **CataShot** (`catashot/`), lo lanza el supervisor:
+  - `capture.py`: ScreenShot2 (`CaptureWorkspace`, `CaptureArea`,
+    `CaptureWindow` con sombra). Decodifica con `catadock.thumbnails.decode`
+    (separado de `_to_surface`). PNG y wl-copy en hilos. Sonido
+    `screen-capture` del tema freedesktop.
+  - `overlay.py`: superficie transparente, no congela la pantalla. Se esconde y
+    se captura 150 ms después (`HIDE_DELAY_MS`). Solo invalida el rectángulo
+    que cambia. Cursor de cámara dibujado con cairo.
+  - `windows.py`: la geometría sale de un script de KWin de un solo uso
+    (`/Scripting loadScript` + `Script<N>.run`) que responde con
+    `Geometry(s json)` en orden de apilamiento, y se descarga al segundo.
+  - `thumb.py`: miniatura (5 s, se para con el puntero encima). Clic abre,
+    arrastrar = DnD `text/uri-list`, deslizar a la derecha descarta. Se quita
+    antes de la captura siguiente para que no salga en ella.
+  - `panel.py` (⌘⇧5) y `settings.py` (`~/.config/catashot/settings.json`).
+    Estilos `data/catashot.css` y `-dark.css`.
+- **Probado** en la sesión real: pantalla, área y ventana por D-Bus (0,34 s),
+  colores correctos, nombre del archivo, miniatura y panel (capturas), el
+  dibujo del selector en los dos modos (renderizado a PNG), los 7 atajos en
+  kglobalaccel y la resolución de Toshy (7 de 7).
+- **Probado por el usuario en el equipo real** (2026-12-04): las teclas
+  (⌘⇧3/4/5, ⌘⇧4 + Espacio, Control), área, ventana, la miniatura (arrastrar
+  y deslizar), el menú Opciones y el temporizador.

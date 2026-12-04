@@ -1,0 +1,56 @@
+/* CataShot (panel de ⌘⇧5) — estilo macOS Catalina, modo claro.
+   La ventana es transparente; solo se ve .shot-panel. El margen deja lugar
+   para la sombra dentro de la superficie. */
+
+#catashot, #catashot-panel {
+  background-color: transparent;
+}
+
+#catashot-panel .shot-panel {
+  margin: 32px;
+  padding: 6px 8px;
+  background-color: rgba(236, 236, 236, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  font-family: "Inter", "Cantarell", sans-serif;
+  font-size: 13px;
+  color: #1d1d1f;
+}
+
+#catashot-panel button {
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-height: 0;
+  color: #1d1d1f;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+#catashot-panel button:hover {
+  background-color: rgba(0, 0, 0, 0.07);
+}
+#catashot-panel button.shot-mode:checked {
+  background-color: rgba(0, 0, 0, 0.14);
+}
+#catashot-panel button.shot-close {
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  padding: 4px 6px;
+}
+#catashot-panel button.shot-capture {
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  background-color: #ffffff;
+  padding: 3px 14px;
+}
+#catashot-panel button.shot-capture:hover {
+  background-color: #f4f4f4;
+}
+#catashot-panel .shot-sep {
+  background-color: rgba(0, 0, 0, 0.14);
+  min-width: 1px;
+  margin: 4px 0;
+}

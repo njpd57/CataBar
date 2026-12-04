@@ -1,0 +1,30 @@
+/* CataShot — modo oscuro (se carga encima de catashot.css). */
+
+#catashot-panel .shot-panel {
+  background-color: rgba(42, 42, 44, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.50);
+  color: #f2f2f2;
+}
+#catashot-panel button {
+  color: #f2f2f2;
+}
+#catashot-panel button:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+#catashot-panel button.shot-mode:checked {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+#catashot-panel button.shot-close {
+  color: rgba(255, 255, 255, 0.6);
+}
+#catashot-panel button.shot-capture {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+#catashot-panel button.shot-capture:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+#catashot-panel .shot-sep {
+  background-color: rgba(255, 255, 255, 0.14);
+}

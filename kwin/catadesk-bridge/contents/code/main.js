@@ -58,4 +58,24 @@ registerShortcut("CataDesk Spotlight", "CataDesk: Spotlight", "Alt+F1", function
              "io.github.catadesk.Spotlight", "Toggle", function () {});
 });
 
+// Capturas de pantalla (catashot). Toshy convierte las teclas de macOS:
+//   ⌘⇧3 → Print, ⌘⇧4 → Shift+Print, y con Control (⌘⌃⇧) al portapapeles;
+//   ⌘⇧4 y Espacio → Meta+Print (ventana), ⌘⇧5 → Meta+Shift+Print (panel).
+// Las dos últimas se fijan en ~/.config/toshy/toshy_config.py (ver README):
+// Alt+Print, el valor general de Toshy, en muchos teclados es SysRq.
+function shot(method, clip) {
+    callDBus("io.github.catadesk.CataShot", "/io/github/catadesk/Screenshot",
+             "io.github.catadesk.Screenshot", method, clip, function () {});
+}
+registerShortcut("CataDesk captura pantalla", "CataDesk: capturar la pantalla", "Print", function () { shot("Screen", false); });
+registerShortcut("CataDesk captura pantalla copiar", "CataDesk: copiar la pantalla", "Ctrl+Print", function () { shot("Screen", true); });
+registerShortcut("CataDesk captura área", "CataDesk: capturar un área", "Shift+Print", function () { shot("Area", false); });
+registerShortcut("CataDesk captura área copiar", "CataDesk: copiar un área", "Ctrl+Shift+Print", function () { shot("Area", true); });
+registerShortcut("CataDesk captura ventana", "CataDesk: capturar una ventana", "Meta+Print", function () { shot("Window", false); });
+registerShortcut("CataDesk captura ventana copiar", "CataDesk: copiar una ventana", "Meta+Ctrl+Print", function () { shot("Window", true); });
+registerShortcut("CataDesk captura panel", "CataDesk: panel de capturas", "Meta+Shift+Print", function () {
+    callDBus("io.github.catadesk.CataShot", "/io/github/catadesk/Screenshot",
+             "io.github.catadesk.Screenshot", "Panel", function () {});
+});
+
 send();
