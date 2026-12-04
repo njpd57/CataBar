@@ -436,3 +436,41 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
 - **Probado por el usuario en el equipo real** (2026-12-04): las teclas
   (⌘⇧3/4/5, ⌘⇧4 + Espacio, Control), área, ventana, la miniatura (arrastrar
   y deslizar), el menú Opciones y el temporizador.
+
+## Lote 6: Quick Look (CataLook), 2026-12-04
+
+- `catalook/`: Gtk.Application de instancia única (`io.github.catadesk.CataLook`).
+  `python3 -m catalook ARCHIVOS` muestra; si ya muestra esos mismos, cierra.
+  Ventana normal con barra CSD (no layer-shell): funciona también en XFCE.
+  El supervisor la deja cargada en CataDesk.
+  - `viewers.py`: una vista por tipo, con `size_hint()` y `stop()`.
+    - Imagen: `get_file_info` da el tamaño enseguida y la foto se decodifica
+      en un hilo, reducida a la pantalla (una de 6016×6016 tarda ~2 s). Mientras
+      tanto se ve la miniatura de tumbler (`thumbnail::path`).
+    - PDF: Poppler, cada página se renderiza al dibujarse y queda en caché. El
+      alto de las páginas se fija en un idle después de `size-allocate`
+      (dentro de la asignación GTK lo ignoraba y las páginas quedaban de alto 0).
+    - Video/audio: playbin con `glsinkbin`+`gtkglsink` (si no, `gtksink`). **Se
+      pone en PLAYING recién en `map`**: antes, gtksink creaba su propia ventana
+      y se llevaba el widget.
+    - Fechas con meses en español a mano (el sistema está en inglés).
+  - `window.py`: las carpetas se abren con Thunar, porque la app
+    predeterminada de `inode/directory` en este equipo es Catfish.
+- Thunar: `scripts/install-quicklook.sh` agrega la acción
+  (`unique-id` `catalook-quicklook`, con startup-notify para el token de
+  activación) y `(gtk_accel_path "<Actions>/ThunarActions/uca-action-catalook-quicklook" "<Primary>y")`
+  (⌘Y con Toshy, como en macOS).
+- **Espacio no se pudo:** Thunar exige un modificador en los atajos de las
+  acciones personalizadas (su editor de atajos espera una segunda tecla) y
+  descarta "space" solo al leer accels.scm. Sin atajo, Espacio cae en el
+  `activate-focus` de GtkWindow, que activa la vista y abre el archivo.
+  Descartado antes: la vista de iconos (ExoIconView) **no** asocia Espacio
+  (probado cargando libexo con ctypes), así que un `unbind` por CSS no sirve.
+  Opciones si se retoma, que el usuario dejó para después: un módulo GTK en C
+  (~60 líneas, necesita `gtk3-devel`) que en ventanas ThunarWindow convierta
+  Espacio en Ctrl+Y cuando el foco no es un campo de texto; o Toshy
+  Espacio → Ctrl+Y en Thunar (rompe escribir espacios en la ruta y la búsqueda).
+- **Probado** (sesión real, capturas): imagen grande, PDF, código, video con
+  controles, zip y carpeta; abrir y cerrar con la misma llamada.
+- **Probado por el usuario:** clic derecho → Vista rápida.
+- **Falta probar a mano:** ⌘Y, ← →, Enter, y en la sesión XFCE.

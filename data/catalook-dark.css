@@ -1,0 +1,29 @@
+/* CataLook — modo oscuro (se carga encima de catalook.css). */
+
+#catalook {
+  background-color: #2a2a2c;
+}
+#catalook .look-header {
+  background-image: linear-gradient(to bottom, #3a3a3c, #323234);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+}
+#catalook .look-header button {
+  color: rgba(255, 255, 255, 0.7);
+}
+#catalook .look-title {
+  color: #f2f2f2;
+}
+#catalook .look-header button.look-open {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #f2f2f2;
+}
+#catalook .look-pdf {
+  background-color: #1e1e1e;
+}
+#catalook .look-card-name {
+  color: #f2f2f2;
+}
+#catalook .look-card-dim {
+  color: rgba(255, 255, 255, 0.6);
+}

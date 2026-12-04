@@ -198,6 +198,8 @@ class Supervisor:
             Child("cataspot", [py, "-m", "cataspot"], restart=True, cwd=ROOT),
             # Capturas de pantalla (⌘⇧3/4/5).
             Child("catashot", [py, "-m", "catashot"], restart=True, cwd=ROOT),
+            # Quick Look: ya cargado para que Espacio en Thunar abra al instante.
+            Child("catalook", [py, "-m", "catalook"], restart=True, cwd=ROOT),
         ]
         if TEST:
             self.children = [c for c in self.children

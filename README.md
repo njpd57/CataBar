@@ -216,6 +216,33 @@ Después cierra sesión y elige **CataDesk (Wayland)** en LightDM.
   capturas de pantalla sin pedir permiso, como en X11. Si se quita, el dock
   muestra el icono de la app en vez de la miniatura.
 
+## Quick Look (las dos sesiones)
+
+**⌘Y** en Thunar (o clic derecho → **Vista rápida**) abre la vista rápida
+del archivo elegido, como en el Finder. Es `catalook/`, una ventana GTK normal,
+así que funciona en CataDesk y en XFCE.
+
+- **Imágenes** (también GIF animados; las fotos grandes se cargan en un hilo y
+  mientras tanto se ve la miniatura de Thunar), **PDF** (página por página),
+  **texto y código** (con colores, GtkSourceView), **video y audio**
+  (GStreamer, empieza solo; clic pausa). Lo demás muestra su ficha: icono o
+  miniatura, tipo, tamaño y fecha. Las carpetas, cuántos ítems tienen.
+- **Espacio** o **Esc** cierran, **← →** pasan al anterior o siguiente (de los
+  elegidos, o de la carpeta si se eligió uno solo), **↑ ↓** desplazan, **Enter**
+  abre con la app predeterminada (el botón "Abrir con…"), **F11** pantalla
+  completa.
+
+```sh
+scripts/install-quicklook.sh            # agrega la acción y el atajo ⌘Y (Ctrl+Y) a Thunar
+scripts/install-quicklook.sh --quitar   # los quita
+```
+El script cierra Thunar antes de editar `~/.config/Thunar/accels.scm`, porque
+Thunar lo reescribe al salir. **No es Espacio** como en el Finder: Thunar exige
+una tecla modificadora en los atajos de sus acciones y descarta "space" solo
+(Espacio sigue abriendo el archivo, como siempre en Thunar). Dentro de la vista
+rápida, Espacio sí la cierra. En CataDesk el supervisor deja CataLook cargado;
+en XFCE la primera vez tarda un poco más en abrir.
+
 ## Arranque y login
 
 - **Plymouth** (`themes/plymouth/catadesk`): fondo negro, la manzana blanca y
