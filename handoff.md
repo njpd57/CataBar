@@ -609,6 +609,10 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   el mouse 150 ms ahí, la barra pasa a la capa OVERLAY y aparece la tira de
   título: rojo cierra, amarillo desactivado, verde `exit_fullscreen`. Se oculta
   400 ms después de que el mouse sale, salvo con un menú POPUP abierto.
+- **Dock en pantalla completa:** CataDock (capa OVERLAY) quedaba encima de la
+  app. Ahora, con la ventana activa en pantalla completa (`full` del bridge),
+  se esconde como con la ocultación automática y sube al llevar el mouse al
+  borde de abajo, sin cambiar la preferencia `autohide` ni la zona exclusiva.
 - **Probado aquí:** la decoración carga (clara y oscura, con las mismas medidas
   de antes: 4/26/4/6). El zoom va y vuelve con una ventana de prueba (queda
   1440×813 entre la barra y el dock, sin escritorio nuevo). La tira se dibuja

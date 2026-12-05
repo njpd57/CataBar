@@ -328,6 +328,7 @@ class Dock(Gtk.ApplicationWindow):
         self.revealed = not self.autohide   # destino: ¿se ve el dock?
         self.shift = 0.0 if self.revealed else float(HIDE_SHIFT)
         self._hide_id = None
+        self.fullscreen = False   # la ventana activa está en pantalla completa
         self._apply_exclusive()
 
         self.canvas = Gtk.DrawingArea()
@@ -438,7 +439,10 @@ class Dock(Gtk.ApplicationWindow):
             if item.kind == "app":
                 item.set_windows([w for w in self.windows if item.matches(w)])
 
-    def _on_windows(self, wins, _active):
+    def _on_windows(self, wins, active):
+        # Nuestros propios menús no cuentan como ventana activa.
+        if active is None or active.pid != os.getpid():
+            self._set_fullscreen(bool(active and active.fullscreen))
         was_min = {w.id for w in self.windows if w.minimized}
         self.windows = wins
         alive = {w.id for w in wins}
@@ -497,8 +501,28 @@ class Dock(Gtk.ApplicationWindow):
         self.prefs["autohide"] = on
         settings.save(self.prefs)
         self._apply_exclusive()
-        self.revealed = not on or self.pointer is not None
+        self.revealed = not self.hiding or self.pointer is not None
         self.animate()
+
+    @property
+    def hiding(self):
+        """¿Se esconde el dock cuando no se usa? Con la ocultación automática
+        o, como en macOS, con la ventana activa en pantalla completa."""
+        return self.autohide or self.fullscreen
+
+    def _set_fullscreen(self, full):
+        if full == self.fullscreen:
+            return
+        self.fullscreen = full
+        if full:
+            busy = (self.pointer is not None or self.menu_open is not None
+                    or self.drag is not None or self._dnd_over)
+            if not busy:
+                self.revealed = False
+                self.animate()
+        elif not self.autohide:
+            self._reveal()
+        self._update_input()
 
     def _apply_exclusive(self):
         # Las ventanas solo se corren por el dock en reposo, no por los iconos
@@ -514,7 +538,7 @@ class Dock(Gtk.ApplicationWindow):
             self.animate()
 
     def _schedule_hide(self):
-        if not self.autohide or self._hide_id:
+        if not self.hiding or self._hide_id:
             return
         self._hide_id = GLib.timeout_add(HIDE_DELAY_MS, self._hide_now)
 
@@ -522,7 +546,7 @@ class Dock(Gtk.ApplicationWindow):
         self._hide_id = None
         busy = (self.pointer is not None or self.menu_open is not None
                 or self.drag is not None or self._dnd_over)
-        if self.autohide and not busy:
+        if self.hiding and not busy:
             self.revealed = False
             self.animate()
         return False
@@ -683,7 +707,7 @@ class Dock(Gtk.ApplicationWindow):
             return
         self._layout()
         bx, by, bw, bh = self.bar_rect
-        if self.autohide and not self.revealed and self.shift >= HIDE_SHIFT:
+        if self.hiding and not self.revealed and self.shift >= HIDE_SHIFT:
             # Oculto: solo una franja en el borde de la pantalla, a todo lo ancho.
             width = self.canvas.get_allocated_width()
             rect = (0, CANVAS_H - REVEAL_STRIP, width, REVEAL_STRIP)
@@ -693,7 +717,7 @@ class Dock(Gtk.ApplicationWindow):
                     CANVAS_H - top - int(self.shift))
         else:
             rect = (int(bx), int(by + self.shift), int(math.ceil(bw)), int(bh))
-        if self.autohide and self.revealed:
+        if self.hiding and self.revealed:
             # Hasta el borde de la pantalla: con el puntero abajo del todo el
             # dock no debe volver a esconderse.
             rect = (rect[0], rect[1], rect[2], CANVAS_H - rect[1])
@@ -906,7 +930,7 @@ class Dock(Gtk.ApplicationWindow):
 
     def _on_motion(self, _w, event):
         x, y = self._pos(event)
-        if self.autohide and not self.revealed:
+        if self.hiding and not self.revealed:
             # Con el dock oculto solo cuenta tocar el borde inferior.
             if event.y >= CANVAS_H - REVEAL_STRIP - 1:
                 self.pointer = (x, y)
