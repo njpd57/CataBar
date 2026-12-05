@@ -153,6 +153,10 @@ cosas que XFCE en X11 no tiene:
     `sudo dnf remove` o `flatpak uninstall`, que pide confirmación. Esc, Enter
     o un clic en el fondo salen. Las herramientas del sistema y las piezas de
     XFCE no tienen ✕ (`catalaunch/uninstall.py`).
+  - **Arrastrar una app al dock**: al bajar el icono hasta la franja del dock,
+    pasa a ser un arrastre GTK (tipo `application/x-catadesk-app-id`). El
+    dock abre un hueco y, al soltar, la app queda fijada en ese lugar. Si ya
+    estaba fijada, se mueve. El Launchpad sigue abierto.
 
 - **Capturas de pantalla** (`catashot/`, lote 5):
   - **⌘⇧3** toda la pantalla; **⌘⇧4** arrastrar un área (los números junto a la

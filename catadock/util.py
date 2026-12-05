@@ -43,6 +43,12 @@ def rounded_top(cr, x, y, w, h, r, close=True):
 
 LAUNCHPAD_ID = "launchpad.desktop"
 
+# Arrastrar una app del Launchpad al dock: arrastre GTK con este tipo, que
+# lleva el id del .desktop. El Launchpad lo empieza cuando el icono entra en
+# la franja de abajo de la pantalla (DOCK_ZONE píxeles), donde está el dock.
+APP_TARGET = "application/x-catadesk-app-id"
+DOCK_ZONE = 110
+
 
 def hide_launchpad():
     """Cierra CataLaunch si está abierto (sin arrancarlo si no corre)."""

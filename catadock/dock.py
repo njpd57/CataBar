@@ -20,7 +20,7 @@ from catabar.wallpaper import Backdrop
 from . import launchers, settings, stacks
 from .badges import Badges
 from .thumbnails import Thumbnailer
-from .util import LAUNCHPAD_ID, hide_launchpad, launch as _launch, rounded as _rounded, \
+from .util import APP_TARGET, LAUNCHPAD_ID, hide_launchpad, launch as _launch, rounded as _rounded, \
     rounded_top as _rounded_top
 
 ICON = 48               # tamaño de los iconos en reposo
@@ -50,6 +50,7 @@ BOUNCE_PERIOD = 0.6     # segundos por salto
 BOUNCE_TIMEOUT = 10.0   # deja de rebotar si la app no abre ventana
 DRAG_START = 6          # píxeles de movimiento para empezar a arrastrar
 REMOVE_DIST = 70        # píxeles sobre el dock para quitar al soltar
+INFO_URIS, INFO_APP = 0, 1   # tipos que acepta el dock al soltar
 
 TRASH_DIR = os.path.expanduser("~/.local/share/Trash/files")
 
@@ -347,9 +348,14 @@ class Dock(Gtk.ApplicationWindow):
         self.canvas.connect("button-release-event", self._on_release)
         self.canvas.connect("size-allocate", lambda *_a: self._update_input())
         self.add(self.canvas)
-        # Soltar archivos encima de una app, la papelera o una pila.
+        # Soltar archivos encima de una app, la papelera o una pila, o una app
+        # que se arrastra desde el Launchpad (se fija en el hueco).
         self.canvas.drag_dest_set(0, [], Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
-        self.canvas.drag_dest_add_uri_targets()
+        targets = Gtk.TargetList.new([])
+        targets.add_uri_targets(INFO_URIS)
+        targets.add(Gdk.atom_intern(APP_TARGET, False), Gtk.TargetFlags.OTHER_APP, INFO_APP)
+        self.canvas.drag_dest_set_target_list(targets)
+        self.app_drop_x = None    # x del puntero con una app del Launchpad encima
         self.canvas.connect("drag-motion", self._on_drag_motion)
         self.canvas.connect("drag-leave", self._on_drag_leave)
         self.canvas.connect("drag-drop", self._on_drag_drop)
@@ -582,7 +588,9 @@ class Dock(Gtk.ApplicationWindow):
         apps = [i for i in self.items if i.kind == "app" and i is not self.drag]
         rest = [i for i in self.items if i.kind != "app"]
         if self.drag is not None and self._drag_inside():
-            apps.insert(self._drop_index(), "gap")
+            apps.insert(self._drop_index(self.drag_pos[0]), "gap")
+        elif self.app_drop_x is not None:
+            apps.insert(self._drop_index(self.app_drop_x), "gap")
         return apps + [None] + rest
 
     def _base_width(self, seq):
@@ -591,7 +599,8 @@ class Dock(Gtk.ApplicationWindow):
     def _target_scales(self, seq):
         """Escala de cada item según la distancia horizontal al puntero."""
         width = self.canvas.get_allocated_width()
-        if self.pointer is None or self.drag is not None or self.menu_open is not None:
+        if (self.pointer is None or self.drag is not None or self.menu_open is not None
+                or self.app_drop_x is not None):
             return [1.0] * len(seq)
         px = self.pointer[0]
         x = (width - self._base_width(seq)) / 2 + BAR_PAD_X
@@ -652,15 +661,15 @@ class Dock(Gtk.ApplicationWindow):
     def _drag_inside(self):
         return self.drag_pos[1] >= SURFACE_H - BAR_H - REMOVE_DIST
 
-    def _drop_index(self):
-        """Posición entre las apps donde caería el icono arrastrado."""
+    def _drop_index(self, px):
+        """Posición entre las apps donde caería un icono arrastrado en la x px."""
         apps = [i for i in self.items if i.kind == "app" and i is not self.drag]
         width = self.canvas.get_allocated_width()
         n = len(apps) + 1
         seq_w = 2 * BAR_PAD_X + n * (ICON + 2 * ITEM_PAD) + SEP_W + \
             (len(self.items) - len(apps) - 1) * (ICON + 2 * ITEM_PAD)
         x0 = (width - seq_w) / 2 + BAR_PAD_X
-        idx = int((self.drag_pos[0] - x0) // (ICON + 2 * ITEM_PAD))
+        idx = int((px - x0) // (ICON + 2 * ITEM_PAD))
         return max(0, min(idx, len(apps)))
 
     # --- Animación --------------------------------------------------------
@@ -1016,28 +1025,37 @@ class Dock(Gtk.ApplicationWindow):
         item = self.drag
         self.drag_pos = (x, y)
         inside = self._drag_inside()
-        idx = self._drop_index()
+        idx = self._drop_index(x)
         self.drag = None
         if inside:
-            apps = [i.key for i in self.items if i.kind == "app" and i is not item]
-            n_pinned = sum(1 for k in apps if k in self.pinned)
-            order = apps[:idx] + [item.key] + apps[idx:]
-            keep = set(self.pinned)
-            if item.key not in keep and idx <= n_pinned:
-                keep.add(item.key)   # soltada entre las fijadas: queda fijada
-            new = [k for k in order if k in keep]
-        elif item.key in self.pinned:
+            self._place(item.key, idx)
+            return
+        if item.key in self.pinned:
             new = [k for k in self.pinned if k not in ("trash", item.key)]
-        else:
-            new = None
-        if new is not None:
-            if "trash" in self.pinned:
-                new.append("trash")
-            if new != self.pinned:
-                self.pinned = new
-                launchers.save(self.pinned)
+            self._save_pinned(new)
         self.rebuild()
         self.animate()
+
+    def _place(self, key, idx, pin=False):
+        """Pone la app key en la posición idx entre las apps del dock. Queda
+        fijada si ya lo estaba, si cae entre las fijadas o si pin=True (una app
+        que llega desde el Launchpad)."""
+        apps = [i.key for i in self.items if i.kind == "app" and i.key != key]
+        n_pinned = sum(1 for k in apps if k in self.pinned)
+        order = apps[:idx] + [key] + apps[idx:]
+        keep = set(self.pinned)
+        if key not in keep and (pin or idx <= n_pinned):
+            keep.add(key)
+        self._save_pinned([k for k in order if k in keep])
+        self.rebuild()
+        self.animate()
+
+    def _save_pinned(self, new):
+        if "trash" in self.pinned:
+            new.append("trash")
+        if new != self.pinned:
+            self.pinned = new
+            launchers.save(self.pinned)
 
     # --- Soltar archivos ----------------------------------------------------
     def _on_drag_motion(self, _w, ctx, x, y, time_):
@@ -1045,6 +1063,13 @@ class Dock(Gtk.ApplicationWindow):
         self._reveal()
         y -= self.shift
         self.pointer = (x, y)
+        if self._is_app_drag(ctx):
+            # Una app del Launchpad: se abre un hueco donde quedará fijada.
+            self.app_drop_x = x
+            self.drop_target = None
+            self.animate()
+            Gdk.drag_status(ctx, Gdk.DragAction.COPY, time_)
+            return True
         item = self._item_at(x, y)
         target = item if item is not None and item.accepts_files() else None
         if target is not self.drop_target:
@@ -1059,7 +1084,14 @@ class Dock(Gtk.ApplicationWindow):
             Gdk.drag_status(ctx, Gdk.DragAction.MOVE if move else Gdk.DragAction.COPY, time_)
         return True
 
+    @staticmethod
+    def _is_app_drag(ctx):
+        return any(t.name() == APP_TARGET for t in ctx.list_targets())
+
     def _on_drag_leave(self, _w, _ctx, _time):
+        # GTK también lo manda justo antes de drag-drop; el lugar donde se
+        # suelta llega después con drag-data-received.
+        self.app_drop_x = None
         self._dnd_over = False
         self.drop_target = None
         self.pointer = None
@@ -1068,13 +1100,19 @@ class Dock(Gtk.ApplicationWindow):
 
     def _on_drag_drop(self, w, ctx, _x, _y, time_):
         target = self.canvas.drag_dest_find_target(ctx, None)
+        if target is not None and target.name() == APP_TARGET:
+            w.drag_get_data(ctx, target, time_)
+            return True
         if self.drop_target is None or target is None or target.name() == "NONE":
             Gtk.drag_finish(ctx, False, False, time_)
             return True
         w.drag_get_data(ctx, target, time_)
         return True
 
-    def _on_drag_data(self, _w, ctx, _x, _y, data, _info, time_):
+    def _on_drag_data(self, _w, ctx, x, _y, data, info, time_):
+        if info == INFO_APP:
+            self._drop_app(ctx, x, data, time_)
+            return
         item = self.drop_target
         uris = [u for u in (data.get_uris() or []) if u]
         self.drop_target = None
@@ -1085,3 +1123,24 @@ class Dock(Gtk.ApplicationWindow):
         # delete=False: la papelera y las pilas mueven el archivo ellas mismas.
         Gtk.drag_finish(ctx, ok, False, time_)
         self.canvas.queue_draw()
+
+    def _drop_app(self, ctx, x, data, time_):
+        """Una app soltada desde el Launchpad: queda fijada donde estaba el hueco."""
+        self.app_drop_x = None
+        self._dnd_over = False
+        raw = data.get_data()
+        key = bytes(raw).decode("utf-8", "replace").strip() if raw else ""
+        try:
+            ok = bool(key) and Gio.DesktopAppInfo.new(key) is not None
+        except TypeError:
+            ok = False
+        if ok:
+            # _drop_index cuenta todas las apps; si esta ya estaba antes del
+            # hueco, al sacarla de su lugar el hueco se corre uno.
+            apps = [i.key for i in self.items if i.kind == "app"]
+            idx = self._drop_index(x)
+            if key in apps and apps.index(key) < idx:
+                idx -= 1
+            self._place(key, idx, pin=True)
+        Gtk.drag_finish(ctx, ok, False, time_)
+        self._schedule_hide()

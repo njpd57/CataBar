@@ -12,7 +12,7 @@ import unicodedata
 import cairo
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo
 
-from catadock.util import launch, rounded
+from catadock.util import APP_TARGET, DOCK_ZONE, launch, rounded
 
 from . import background, uninstall
 from .layout import COLS, PER_PAGE, Folder, Layout
@@ -81,6 +81,11 @@ class Grid(Gtk.DrawingArea):
         self.connect("button-press-event", self._on_press)
         self.connect("button-release-event", self._on_release)
         self.connect("scroll-event", self._on_scroll)
+        # Arrastre real (GTK DnD) para pasar una app al dock, que es otro proceso.
+        self._dnd_app = None
+        self.connect("drag-begin", self._on_dnd_begin)
+        self.connect("drag-data-get", self._on_dnd_data_get)
+        self.connect("drag-end", self._on_dnd_end)
 
         self.layout = Layout()
         self._loaded = False
@@ -186,14 +191,19 @@ class Grid(Gtk.DrawingArea):
         return surf
 
     def _load_icon(self, info):
-        theme = Gtk.IconTheme.get_default()
         scale = self.get_scale_factor()
+        pixbuf = self._load_pixbuf(info, self.icon_size, scale)
+        if pixbuf is None:
+            return None
+        return Gdk.cairo_surface_create_from_pixbuf(pixbuf, scale, None)
+
+    def _load_pixbuf(self, info, size, scale):
+        theme = Gtk.IconTheme.get_default()
         flags = Gtk.IconLookupFlags.FORCE_SIZE
         pixbuf = None
         if info.get_icon() is not None:
             try:
-                found = theme.lookup_by_gicon_for_scale(info.get_icon(), self.icon_size,
-                                                        scale, flags)
+                found = theme.lookup_by_gicon_for_scale(info.get_icon(), size, scale, flags)
                 if found is not None:
                     pixbuf = found.load_icon()
             except GLib.Error:
@@ -201,10 +211,10 @@ class Grid(Gtk.DrawingArea):
         if pixbuf is None:
             try:
                 pixbuf = theme.load_icon_for_scale("application-x-executable",
-                                                   self.icon_size, scale, flags)
+                                                   size, scale, flags)
             except GLib.Error:
                 return None
-        return Gdk.cairo_surface_create_from_pixbuf(pixbuf, scale, None)
+        return pixbuf
 
     def preload(self):
         """Carga los iconos en segundo plano para que la apertura sea inmediata."""
@@ -700,6 +710,10 @@ class Grid(Gtk.DrawingArea):
             if self.query:
                 return True
             self._start_drag(entry, in_folder)
+        if (isinstance(self.drag.entry, str) and not self.query
+                and event.y >= self.get_allocated_height() - DOCK_ZONE):
+            self._handoff_to_dock(event)
+            return True
         self.drag.x, self.drag.y = event.x, event.y
         self._update_drop(self.geometry(), time.monotonic())
         self.animate()
@@ -855,6 +869,35 @@ class Grid(Gtk.DrawingArea):
         self.merge_target = self.drop_index = None
         self.page = min(self.page, self.n_pages() - 1)
         self.animate()
+
+    # --- Pasar una app al dock ----------------------------------------------
+    def _handoff_to_dock(self, event):
+        """El icono llegó a la franja del dock: el arrastre interno se convierte
+        en uno de GTK, que el compositor dibuja encima del dock y que CataDock
+        acepta para fijar la app. La cuadrícula queda como estaba."""
+        app_id = self.drag.entry
+        self.cancel_drag()
+        self._dnd_app = app_id
+        targets = Gtk.TargetList.new([])
+        targets.add(Gdk.atom_intern(APP_TARGET, False), Gtk.TargetFlags.OTHER_APP, 0)
+        self.drag_begin_with_coordinates(targets, Gdk.DragAction.COPY, 1, event,
+                                         int(event.x), int(event.y))
+
+    def _on_dnd_begin(self, _w, ctx):
+        info = self.infos.get(self._dnd_app)
+        size = self.geometry()["icon"]
+        pixbuf = self._load_pixbuf(info, size, 1) if info is not None else None
+        if pixbuf is not None:
+            Gtk.drag_set_icon_pixbuf(ctx, pixbuf, size // 2, size // 2)
+
+    def _on_dnd_data_get(self, _w, _ctx, data, _info, _time):
+        if self._dnd_app:
+            data.set(Gdk.atom_intern(APP_TARGET, False), 8, self._dnd_app.encode())
+
+    def _on_dnd_end(self, _w, _ctx):
+        self._dnd_app = None
+        self.press = None
+        self.queue_draw()
 
     # --- Dibujo -----------------------------------------------------------
     def _background(self, g):
