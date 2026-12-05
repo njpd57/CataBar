@@ -1,4 +1,4 @@
-"""CataDesktop: el fondo de escritorio de la sesión CataDesk (reemplaza a swaybg).
+"""CataDesktop: el escritorio de la sesión CataDesk (fondo e íconos).
 
 Una superficie layer-shell por monitor, en la capa BACKGROUND, con el
 namespace "desktop". KWin trata ese namespace como ventana de escritorio
@@ -13,10 +13,14 @@ decodificarse, desde la caché ~0,05 s. Después cada cuadro solo la copia.
     python3 -m catadesktop               el fondo de XFCE (xfconf), como CataBar
     python3 -m catadesktop IMAGEN
     python3 -m catadesktop --color '#3b4a6b'
+    python3 -m catadesktop --sin-iconos  solo el fondo
 
 SIGHUP vuelve a leer el fondo sin recrear las ventanas (lo manda el supervisor
 con ReloadWallpaper, al cambiar al modo oscuro). Al arrancar recarga el efecto
 Overview de KWin, que si no seguiría sin ver el fondo (ver App._refresh_overview).
+
+En el monitor principal dibuja además los íconos de ~/Desktop y los discos
+(icons.py), como el Finder: ver items, layout, stacks, render, actions.
 """
 
 import gi
@@ -25,3 +29,5 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("GtkLayerShell", "0.1")
+gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")

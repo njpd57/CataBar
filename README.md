@@ -188,7 +188,7 @@ Después cierra sesión y elige **CataDesk (Wayland)** en LightDM.
 | `kwin/catadesk-bridge` | Script de KWin que le pasa a CataBar y CataDock la lista de ventanas y la activa, y las teclas de volumen y brillo. |
 | `catadock/` | Dock: tus lanzadores de Plank (importados la primera vez a `~/.config/catadock/pinned.json`), punto de app abierta, nombre al pasar el mouse, menú con ventanas, Mantener en el Dock y Salir. Ampliación de iconos al pasar el mouse, rebote al abrir una app, ventanas minimizadas con su miniatura junto a la papelera, y arrastrar para reordenar (soltar entre las fijadas fija la app; sacar el icono hacia arriba la quita). Se dibuja con cairo en un solo lienzo (`catadock/dock.py`); las miniaturas salen de `catadock/thumbnails.py`. |
 | `catabar/osd.py` | Aviso de volumen y brillo estilo macOS. |
-| `catadesktop/` | El fondo de escritorio (reemplaza a swaybg). Es una superficie layer-shell con namespace `desktop`, que KWin trata como ventana de escritorio: así Mission Control (Overview) muestra el fondo detrás de las ventanas. SIGHUP vuelve a leer el fondo (lo manda el supervisor al cambiar de modo). |
+| `catadesktop/` | El escritorio: fondo e íconos (ver «Íconos del escritorio»). El fondo reemplaza a swaybg. Es una superficie layer-shell con namespace `desktop`, que KWin trata como ventana de escritorio: así Mission Control (Overview) muestra el fondo detrás de las ventanas. SIGHUP vuelve a leer el fondo (lo manda el supervisor al cambiar de modo). |
 | `catashot/` | **Capturas** (⌘⇧3/4/5). Pide la imagen a KWin (`org.kde.KWin.ScreenShot2`, `capture.py`), elige área o ventana en una superficie transparente que solo redibuja lo que cambia (`overlay.py`; la geometría de las ventanas la da un script de KWin de un solo uso, `windows.py`), muestra la miniatura flotante (`thumb.py`) y el panel de ⌘⇧5 (`panel.py`). Preferencias en `~/.config/catashot/settings.json`. D-Bus `io.github.catadesk.CataShot` `/io/github/catadesk/Screenshot` `io.github.catadesk.Screenshot.Screen|Area|Window(b clip)` y `Panel`. |
 | `catalaunch/` | **Launchpad** estilo Catalina. Arranca oculto con la sesión y se abre con el ítem Launchpad del dock (`~/.local/bin/launchpad` → `python3 -m catalaunch --toggle`; en XFCE sigue rofi). Fondo de pantalla desenfocado, búsqueda (se escribe directo; Enter abre, flechas eligen), cuadrícula 7×5 con páginas y puntos (2 dedos, rueda, ←/→, clic en los puntos o arrastrar el fondo), reordenar arrastrando (junto al borde cambia de página) y carpetas (soltar un icono sobre otro y esperar; clic en el nombre para renombrarla; sacar una app arrastrándola fuera del panel). Esc cierra la carpeta, borra la búsqueda o cierra el Launchpad. El orden queda en `~/.config/catalaunch/layout.json`. Capa TOP; el dock pasó a la capa OVERLAY para quedar encima. |
 
@@ -216,6 +216,34 @@ Después cierra sesión y elige **CataDesk (Wayland)** en LightDM.
   ventanas minimizadas, y CataShot para las capturas. Con eso, cualquier app de la sesión CataDesk puede sacar
   capturas de pantalla sin pedir permiso, como en X11. Si se quita, el dock
   muestra el icono de la app en vez de la miniatura.
+
+## Íconos del escritorio (CataDesk)
+
+En CataDesk el escritorio muestra los archivos de `~/Desktop` y los discos
+externos (pendrives, discos USB) arriba a la derecha, como el Finder. En XFCE
+los sigue mostrando xfdesktop. Es parte de `catadesktop/`: los íconos se dibujan
+en la misma superficie del fondo (así también se ven en Mission Control).
+
+- **Ratón:** clic selecciona; ⌘clic o ⇧clic suman; arrastrar en un lugar vacío
+  dibuja el recuadro de selección; doble clic abre (carpetas y discos en Thunar).
+  Arrastrar un ícono lo deja en otra celda; sobre una carpeta o disco lo mueve
+  adentro (lo copia si es otro disco). Se puede arrastrar al dock (papelera,
+  pilas, apps) o a Thunar, y desde Thunar al escritorio.
+- **Teclas:** Enter renombra (Esc cancela), Espacio abre la Vista rápida, ⌘⌫ o
+  Supr a la papelera, ⌘O o ⌘↓ abren, ⌘A, ⌘C, ⌘V (en el formato de Thunar), ⌘I
+  información (las propiedades de Thunar), ⌘⇧N carpeta nueva, flechas.
+- **Clic derecho en un ícono:** Abrir, Abrir con, Mover a la papelera, Obtener
+  información, Renombrar, Vista rápida, Copiar; en un disco, **Expulsar**.
+- **Clic derecho en el escritorio:** Nueva carpeta, Obtener información, Pegar,
+  **Cambiar fondo de escritorio…** (elige entre `~/Pictures/Fondos`,
+  `~/Pictures` y `/usr/share/backgrounds`, o «+» para cualquier imagen; lo
+  guarda en xfconf, así que vale también en XFCE), **Usar pilas** (agrupa por
+  tipo: Capturas de pantalla, Imágenes, PDF, Documentos…; clic en una pila la
+  abre o la cierra), Ordenar por (nada, nombre, tipo, fecha) y Limpiar.
+- Las posiciones quedan en `~/.config/catadesktop/layout.json` y las
+  preferencias en `settings.json` (misma carpeta). Las miniaturas son las de
+  tumbler (las mismas de Thunar).
+- `python3 -m catadesktop --sin-iconos` deja solo el fondo.
 
 ## Quick Look (las dos sesiones)
 

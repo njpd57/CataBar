@@ -501,8 +501,8 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
 - **Probado por el usuario:** el gesto de 4 dedos muestra el fondo.
 - **Falta probar a mano:** después de volver a entrar a la sesión (sin swaybg)
   y el cambio a modo oscuro.
-- Base para los iconos del escritorio (pendiente): dibujarlos en esta misma
-  superficie.
+- Los íconos del escritorio se dibujan en esta misma superficie (ver
+  «Lote 7»).
 
 ## Dock pegado al borde, 2026-12-04
 
@@ -513,3 +513,61 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
 - Radio de las esquinas de arriba: `RADIUS = 4` (antes 16, más parecido a Big
   Sur). Medido en una imagen de Catalina que pasó el usuario: la curva ocupa
   un píxel con iconos de ~15,6 px, es decir 3–4 px con nuestros iconos de 48.
+
+## Lote 7: íconos del escritorio (catadesktop), 2026-12-04
+
+- **Qué:** archivos de `~/Desktop` y discos externos en el escritorio de
+  CataDesk, al estilo del Finder. Más los extras que eligió el usuario:
+  **discos y USB** (con Expulsar), **Usar pilas** y **Cambiar fondo de
+  escritorio…**. Detalle de uso en el README («Íconos del escritorio»).
+- **Módulos** (`catadesktop/`):
+  - `items.py`: el modelo. Gio enumerate + FileMonitor; recarga a los 150 ms.
+    Los discos salen de `Gio.VolumeMonitor` y solo se muestran los que tienen
+    volumen, ruta local y se pueden expulsar o desmontar.
+  - `layout.py`: la grilla, desde arriba a la derecha y por columnas; celda
+    100×108, ícono 64.
+  - `stacks.py`: las pilas.
+  - `thumbs.py`: las miniaturas. Las busca en la caché freedesktop y, si
+    faltan, `Queue` a tumbler y repinta con `Ready`.
+  - `render.py`: el dibujo de un ícono. Una superficie por (ítem, estado) en
+    caché: pintar es copiar superficies.
+  - `icons.py`: `IconLayer`, la interacción.
+  - `actions.py`: abrir, mover y copiar (asíncrono, «nombre 2»), papelera,
+    portapapeles (`wl-copy`/`wl-paste` con `x-special/gnome-copied-files`,
+    porque PyGObject no tiene `Gtk.Clipboard.set_with_data`), expulsar.
+  - `wallpaper.py`: la ventana para cambiar el fondo; usa
+    `catabar.appearance.set_wallpaper`, un alias nuevo.
+- **Cambios en `app.py`:**
+  - La ventana del monitor principal lleva los íconos y tiene teclado
+    `ON_DEMAND`; las demás siguen en `NONE`.
+  - El fondo se convierte **una vez** a una superficie de cairo.
+    `Gdk.cairo_set_source_pixbuf` en cada cuadro convertía 1440×900 cada vez.
+- **Ojo (grilla):** usa el tamaño del **monitor**, no la asignación de la
+  ventana. GTK da primero un tamaño provisional, y con ese la grilla quedó de
+  una fila y se guardó en `layout.json` (pasó en la primera prueba).
+- **Ojo (PyGObject):** `Gio.File.copy_async`/`move_async` son las versiones
+  con closures: `(dst, flags, prio, cancellable, progress, ready)`, sin
+  user_data.
+- **Probado:**
+  - Dibujo fuera de pantalla: normal, seleccionado, sin foco, destino al soltar,
+    pilas, nombres largos cortados al medio. Un cuadro completo tarda 8 ms y
+    copiar los íconos de la caché ~0,2 ms.
+  - En la sesión real, con captura: columna arriba a la derecha. Un archivo y
+    una carpeta creados en `~/Desktop` aparecieron solos en la celda libre
+    siguiente; después los borré.
+  - En una carpeta temporal: renombrar (el Entry selecciona sin la extensión),
+    carpeta nueva («carpeta sin título 2»), copiar y mover con nombres
+    repetidos, no meter una carpeta en sí misma.
+  - Sin pantalla: flechas y ⇧flechas, pilas abiertas y cerradas, los dos
+    menús, mover un ícono.
+  - En reposo no consume CPU; RSS ~80 MB.
+- **Falta probar a mano** (no puedo hacer clics ni teclas en la pantalla del
+  usuario):
+  - Que el clic le dé el teclado al escritorio (KWin con `ON_DEMAND` en la capa
+    BACKGROUND).
+  - Doble clic, recuadro, menús reales, Enter para renombrar, Espacio y ⌘⌫.
+  - Arrastrar al dock, a Thunar y desde Thunar.
+  - ⌘C/⌘V con Thunar.
+  - Un pendrive real (mostrar y Expulsar).
+  - La ventana de Cambiar fondo.
+  - Qué muestra la barra (menú global) cuando el escritorio tiene el foco.

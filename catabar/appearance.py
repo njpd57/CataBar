@@ -102,6 +102,9 @@ def _set_wallpaper(path):
         pass
 
 
+set_wallpaper = _set_wallpaper     # «Cambiar fondo de escritorio…» de catadesktop
+
+
 def watch(callback):
     """callback(dark) cada vez que cambia el modo."""
     settings().connect("changed::color-scheme", lambda *_a: callback(is_dark()))
