@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=CataDesk
+Comment=Sonidos del sistema de CataDesk, al estilo de macOS Catalina
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

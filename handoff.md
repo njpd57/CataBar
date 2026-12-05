@@ -572,6 +572,35 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   - La ventana de Cambiar fondo.
   - Qué muestra la barra (menú global) cuando el escritorio tiene el foco.
 
+## Lote 8: sonidos del sistema, 2026-12-04
+
+### Sonidos (listo)
+- **Qué:** el usuario eligió sonidos **generados** (no se pueden usar los de
+  Apple). `scripts/gen-sounds.py` los sintetiza en Python puro (math + wave,
+  sin numpy). Es determinista (semilla 1015) y escribe
+  `data/sounds/catadesk/stereo/*.wav` más `index.theme` (hereda freedesktop).
+  Son ~520 KB; los duplicados son enlaces.
+- **Reproductor:** `catabar/sounds.py` con `play(nombre)`. Busca en
+  `~/.local/share/sounds/catadesk`, después en el repo y después en freedesktop.
+  Toca con `pw-play`/`paplay` en otro proceso, ignora repeticiones en menos de
+  60 ms y relee `[sounds] ui/volume` de la config como mucho cada 2 s.
+- **Dónde suena:**
+  - volumen (`catabar/keys.py`)
+  - cargador enchufado (`right/battery.py`, UPower `on-battery`)
+  - papelera y «puf» al soltar una app fuera del dock (`catadock/dock.py`)
+  - papelera del escritorio (`catadesktop/actions.py`)
+  - obturador (`catashot/capture.shutter`)
+  - notificaciones con `sound-name`/`sound-file`, salvo `suppress-sound` o
+    «No molestar» (`catanotify/banners.py`)
+- **Tema del sistema:** `scripts/install-sounds.sh` crea el enlace y fija xsettings
+  `/Net/SoundThemeName` y `/Net/EnableEventSounds`, más gsettings
+  `org.gnome.desktop.sound`. Ya está corrido en esta máquina.
+- **Probado:** todos los nombres se encuentran y los interruptores funcionan.
+  No los hice sonar: **falta que el usuario los escuche** y diga si van.
+- **Arreglo de paso:** `catadesktop/wallpaper.py` tocaba GTK desde el hilo de
+  miniaturas y fallaba al cerrar la ventana mientras cargaba. Ahora el hilo solo
+  decodifica.
+
 ## Bloqueo con estilo Catalina otra vez, 2026-12-05
 
 - `Unlock.qml` sigue haciendo todo el desbloqueo (campo, PAM, foco) y ahora carga

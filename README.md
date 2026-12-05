@@ -255,6 +255,28 @@ en la misma superficie del fondo (así también se ven en Mission Control).
   tumbler (las mismas de Thunar).
 - `python3 -m catadesktop --sin-iconos` deja solo el fondo.
 
+## Sonidos del sistema
+
+El tema de sonidos **catadesk** (`data/sounds/catadesk`) tiene sonidos cortos
+al estilo de Catalina, generados con código (`scripts/gen-sounds.py`, sin
+muestras de Apple): el «pop» de las teclas de volumen, papel arrugado al vaciar
+la papelera, el roce al tirar algo a la papelera (desde el dock o el
+escritorio), el «puf» al quitar una app del dock, el obturador de las capturas,
+el aviso al enchufar el cargador, el «tink» de las alertas y la campanita de las
+notificaciones que piden sonido.
+
+```sh
+scripts/install-sounds.sh            # lo instala y lo deja como tema (XFCE y CataDesk)
+scripts/install-sounds.sh --quitar   # vuelve al tema freedesktop
+```
+Como en Preferencias del Sistema → Sonido, en `~/.config/catabar/config.toml`:
+```toml
+[sounds]
+ui = true        # efectos de sonido de la interfaz
+volume = true    # sonido al cambiar el volumen
+```
+Con «No molestar» las notificaciones no suenan.
+
 ## Quick Look (las dos sesiones)
 
 **⌘Y** en Thunar (o clic derecho → **Vista rápida**) abre la vista rápida

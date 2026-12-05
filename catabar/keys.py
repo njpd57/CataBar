@@ -5,6 +5,7 @@ import os
 
 from gi.repository import Gio, GLib
 
+from . import sounds
 from .osd import Osd
 from .right.volume import _volume_icon
 
@@ -68,6 +69,7 @@ class MediaKeys:
             v.set_volume(level)
             level = v.vol
             muted = False
+            sounds.play("audio-volume-change")
         self.osd.show_level(_volume_icon(level, muted), level / 100.0)
 
     def _brightness(self, direction):

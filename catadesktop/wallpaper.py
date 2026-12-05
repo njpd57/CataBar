@@ -42,6 +42,8 @@ class WallpaperWindow(Gtk.Window):
         super().__init__(title="Escritorio y salvapantallas")
         self.on_set = on_set
         self.current = current
+        self.closed = False
+        self.connect("destroy", lambda *_: setattr(self, "closed", True))
         self.set_default_size(720, 520)
         self.set_position(Gtk.WindowPosition.CENTER)
         hb = Gtk.HeaderBar(title="Escritorio y salvapantallas", show_close_button=True)
@@ -85,20 +87,30 @@ class WallpaperWindow(Gtk.Window):
                 if p == current:
                     flow.select_child(child)
             inner.pack_start(flow, False, False, 0)
-            threading.Thread(target=self._load_thumbs, args=(flow,), daemon=True).start()
+            jobs = [(c.get_child(), c.path) for c in flow.get_children()]
+            threading.Thread(target=self._load_thumbs, args=(jobs,), daemon=True).start()
         sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         sw.add(inner)
         box.pack_start(sw, True, True, 0)
         self.add(box)
         self._show_current()
 
-    def _load_thumbs(self, flow):
-        for child in flow.get_children():
+    def _load_thumbs(self, jobs):
+        """En un hilo: solo decodifica. GTK se toca en el hilo principal, y la
+        ventana puede haberse cerrado mientras tanto."""
+        for img, path in jobs:
+            if self.closed:
+                return
             try:
-                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(child.path, THUMB_W, THUMB_H, True)
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMB_W, THUMB_H, True)
             except GLib.Error:
                 continue
-            GLib.idle_add(child.get_child().set_from_pixbuf, pb)
+            GLib.idle_add(self._set_thumb, img, pb)
+
+    def _set_thumb(self, img, pb):
+        if not self.closed:
+            img.set_from_pixbuf(pb)
+        return False
 
     def _show_current(self):
         if not self.current or not os.path.exists(self.current):

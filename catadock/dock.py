@@ -14,7 +14,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo
 
 from catabar import names
 from catabar.backends.kwin import KWinBackend
-from catabar import appearance
+from catabar import appearance, sounds
 from catabar.wallpaper import Backdrop
 
 from . import launchers, settings, stacks
@@ -181,11 +181,15 @@ class DockItem:
         """Soltar archivos encima: abrirlos con la app, tirarlos a la papelera
         o moverlos a la carpeta de la pila."""
         if self.is_trash:
+            moved = 0
             for uri in uris:
                 try:
                     Gio.File.new_for_uri(uri).trash(None)
+                    moved += 1
                 except GLib.Error as e:
                     print(f"no pude mover a la papelera {uri}: {e.message}")
+            if moved:
+                sounds.play("catadesk-trash-move")
             GLib.timeout_add(300, self.dock._refresh_trash)
         elif self.kind == "stack":
             for uri in uris:
@@ -568,6 +572,7 @@ class Dock(Gtk.ApplicationWindow):
 
     def empty_trash(self):
         Gio.Subprocess.new(["gio", "trash", "--empty"], Gio.SubprocessFlags.NONE)
+        sounds.play("trash-empty")
         GLib.timeout_add(800, self._refresh_trash)
 
     def _refresh_trash(self):
@@ -1032,6 +1037,7 @@ class Dock(Gtk.ApplicationWindow):
             return
         if item.key in self.pinned:
             new = [k for k in self.pinned if k not in ("trash", item.key)]
+            sounds.play("catadesk-poof")        # se suelta fuera: «puf»
             self._save_pinned(new)
         self.rebuild()
         self.animate()

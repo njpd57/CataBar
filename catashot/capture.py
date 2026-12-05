@@ -119,7 +119,14 @@ def copy(surface):
 
 
 def shutter():
-    """El sonido de la cámara (del tema de sonidos freedesktop)."""
+    """El sonido del obturador: el del tema catadesk (respeta «efectos de
+    sonido de la interfaz»); sin CataBar, el de freedesktop."""
+    try:
+        from catabar import sounds
+        sounds.play("screen-capture")
+        return
+    except ImportError:
+        pass
     for cmd in (["canberra-gtk-play", "-i", "screen-capture"], ["pw-play", SOUND],
                 ["paplay", SOUND]):
         try:

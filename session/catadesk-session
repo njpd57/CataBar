@@ -28,5 +28,9 @@ export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
 # archivo que escribe CataBar; QML solo lee archivos locales con esto.
 export QML_XHR_ALLOW_FILE_READ=1
 
+# Módulo GTK3 de sonidos de eventos (libcanberra). Las apps Wayland no leen
+# /Gtk/Modules de xsettings, por eso va como variable.
+[ -f /usr/lib64/gtk-3.0/modules/libcanberra-gtk-module.so ] && export GTK_MODULES=canberra-gtk-module
+
 echo "CataDesk: inicio $(date)"
 exec kwin_wayland --xwayland --exit-with-session "$DIR/session/supervisor.py"

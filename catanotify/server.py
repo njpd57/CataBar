@@ -74,10 +74,12 @@ class Notification:
     transient: bool = False
     resident: bool = False
     pixbuf: object = None    # imagen de image-data (no se guarda)
+    sound: str = ""          # sound-name o sound-file pedido por la app (no se guarda)
 
     def to_json(self):
         d = asdict(self)
         d.pop("pixbuf")
+        d.pop("sound")
         return d
 
 
@@ -181,7 +183,9 @@ class Server:
             image_path=str(hints.get("image-path") or hints.get("image_path") or ""),
             timeout=timeout, transient=bool(hints.get("transient", False)),
             resident=bool(hints.get("resident", False)),
-            pixbuf=_pixbuf_from_image_data(image) if image else None)
+            pixbuf=_pixbuf_from_image_data(image) if image else None,
+            sound="" if hints.get("suppress-sound") else
+                  str(hints.get("sound-file") or hints.get("sound-name") or ""))
         self.live[nid] = n
         if not n.transient:
             self.history = [h for h in self.history if h.id != nid] + [n]

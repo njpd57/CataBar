@@ -114,13 +114,25 @@ def show_info(uris):
 # --- archivos ------------------------------------------------------------
 
 def trash(items):
+    moved = 0
     for it in items:
         if it.kind != "file":
             continue
         try:
             it.gfile.trash(None)
+            moved += 1
         except GLib.Error as e:
             print(f"catadesktop: no pude mover {it.name} a la papelera: {e.message}")
+    if moved:
+        _sound("catadesk-trash-move")
+
+
+def _sound(name):
+    try:
+        from catabar import sounds
+        sounds.play(name)
+    except ImportError:
+        pass
 
 
 def rename(item, new_name):

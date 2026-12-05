@@ -24,6 +24,20 @@ SLIDE_MS = 220
 FADE_MS = 180
 
 
+
+def _play(sound):
+    if not sound:
+        return
+    try:
+        from catabar import sounds
+    except ImportError:
+        return
+    if sound.startswith("/") or sound.startswith("file://"):
+        if sounds._enabled("message"):
+            sounds.play_file(sound.removeprefix("file://"))
+    else:
+        sounds.play(sound)
+
 class Banners(Gtk.Window):
     def __init__(self, server):
         super().__init__(title="Notificaciones")
@@ -51,7 +65,10 @@ class Banners(Gtk.Window):
 
     # --- Eventos del servidor -------------------------------------------
     def on_notify(self, n):
-        if self.server.dnd or self.suspended:
+        if self.server.dnd:
+            return
+        _play(n.sound)                 # el sonido que pidió la app, como en macOS
+        if self.suspended:
             return
         if n.id in self.items:
             self._remove(n.id, animate=False)

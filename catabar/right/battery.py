@@ -5,6 +5,7 @@ import gi
 gi.require_version("UPowerGlib", "1.0")
 from gi.repository import Gtk, UPowerGlib  # noqa: E402
 
+from .. import sounds  # noqa: E402
 from ..widgets import Item, header_item, icon_image, menu_item, run, set_icon  # noqa: E402
 
 S = UPowerGlib.DeviceState
@@ -30,7 +31,16 @@ class Battery(Item):
         self.client = UPowerGlib.Client.new()
         self.dev = self.client.get_display_device()
         self.dev.connect("notify", lambda *_a: self._update())
+        self.on_battery = self.client.get_on_battery()
+        self.client.connect("notify::on-battery", self._power_changed)
         self._update()
+
+    def _power_changed(self, *_a):
+        """Al enchufar el cargador suena el «chime», como en los MacBook."""
+        on_battery = self.client.get_on_battery()
+        if self.on_battery and not on_battery:
+            sounds.play("power-plug")
+        self.on_battery = on_battery
 
     def _update(self):
         d = self.dev

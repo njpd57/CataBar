@@ -45,3 +45,8 @@ dark_kwin_decoration = "McMojave"
 # Fondo para cada modo (ruta). Vacío = no se cambia el fondo.
 light_wallpaper = ""
 dark_wallpaper = ""
+
+[sounds]
+# Como Preferencias del Sistema → Sonido (tema data/sounds/catadesk).
+ui = true          # efectos de la interfaz: papelera, obturador, quitar del dock, cargador
+volume = true      # el «pop» al cambiar el volumen con las teclas
