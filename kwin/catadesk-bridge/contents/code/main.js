@@ -50,6 +50,8 @@ registerShortcut("CataDesk volumen -", "CataDesk: bajar volumen", "Volume Down",
 registerShortcut("CataDesk silencio", "CataDesk: silenciar", "Volume Mute", function () { key("volume-mute"); });
 registerShortcut("CataDesk brillo +", "CataDesk: subir brillo", "Monitor Brightness Up", function () { key("brightness-up"); });
 registerShortcut("CataDesk brillo -", "CataDesk: bajar brillo", "Monitor Brightness Down", function () { key("brightness-down"); });
+registerShortcut("CataDesk luz teclado +", "CataDesk: subir luz del teclado", "Keyboard Brightness Up", function () { key("kbd-brightness-up"); });
+registerShortcut("CataDesk luz teclado -", "CataDesk: bajar luz del teclado", "Keyboard Brightness Down", function () { key("kbd-brightness-down"); });
 
 // ⌘Espacio: Toshy lo convierte en Alt+F1 (no reconoce CataDesk y usa su
 // valor general). Abre o cierra Spotlight (cataspot).

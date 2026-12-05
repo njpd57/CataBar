@@ -1,4 +1,4 @@
-"""Teclas de volumen y brillo en CataDesk (las reenvía el bridge de KWin)."""
+"""Teclas de volumen, brillo y luz del teclado en CataDesk (las reenvía el bridge de KWin)."""
 
 import glob
 import os
@@ -22,9 +22,20 @@ def _backlight():
     return None, 0
 
 
-def _read_brightness(name):
+def _kbd_backlight():
+    for path in sorted(glob.glob("/sys/class/leds/*kbd_backlight*")):
+        try:
+            with open(os.path.join(path, "max_brightness")) as f:
+                mx = int(f.read())
+            return os.path.basename(path), mx
+        except (OSError, ValueError):
+            continue
+    return None, 0
+
+
+def _read_brightness(name, subsystem="backlight"):
     try:
-        with open(f"/sys/class/backlight/{name}/brightness") as f:
+        with open(f"/sys/class/{subsystem}/{name}/brightness") as f:
             return int(f.read())
     except (OSError, ValueError):
         return 0
@@ -35,6 +46,7 @@ class MediaKeys:
         self.volume = volume
         self.osd = Osd()
         self.backlight, self.max_brightness = _backlight()
+        self.kbd, self.max_kbd = _kbd_backlight()
         self.system = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
 
     def handle(self, name):
@@ -42,6 +54,8 @@ class MediaKeys:
             self._volume(name)
         elif name in ("brightness-up", "brightness-down"):
             self._brightness(1 if name.endswith("up") else -1)
+        elif name in ("kbd-brightness-up", "kbd-brightness-down"):
+            self._kbd_brightness(1 if name.endswith("up") else -1)
 
     def _volume(self, name):
         v = self.volume
@@ -65,9 +79,22 @@ class MediaKeys:
             new = min(self.max_brightness, cur + step)
         else:
             new = max(1, cur - step)  # nunca apagar del todo la pantalla
+        self._set_brightness("backlight", self.backlight, new)
+        self.osd.show_level("display-brightness-symbolic", new / self.max_brightness)
+
+    def _kbd_brightness(self, direction):
+        if not self.kbd or not self.max_kbd:
+            return
+        # 16 escalones como en macOS; a diferencia de la pantalla, sí se apaga del todo.
+        level = round(_read_brightness(self.kbd, "leds") * 16 / self.max_kbd)
+        level = max(0, min(16, level + direction))
+        new = round(level * self.max_kbd / 16)
+        self._set_brightness("leds", self.kbd, new)
+        self.osd.show_level("keyboard-brightness-symbolic", new / self.max_kbd)
+
+    def _set_brightness(self, subsystem, name, value):
         # logind permite cambiar el brillo a la sesión activa sin root.
         self.system.call("org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
                          "org.freedesktop.login1.Session", "SetBrightness",
-                         GLib.Variant("(ssu)", ("backlight", self.backlight, new)),
+                         GLib.Variant("(ssu)", (subsystem, name, value)),
                          None, Gio.DBusCallFlags.NONE, -1, None, None, None)
-        self.osd.show_level("display-brightness-symbolic", new / self.max_brightness)
