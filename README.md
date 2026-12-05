@@ -87,6 +87,12 @@ cosas que XFCE en X11 no tiene:
 - **Maximizar = pantalla completa en su propio espacio**, como el botón verde de
   macOS. Al salir de pantalla completa (o con ⌃⌘F) la ventana vuelve a su
   escritorio y el espacio extra se borra. Lo hace `kwin/catadesk-spaces`.
+- **Zoom:** el doble clic en el título, o ⌥+verde (el verde muestra "+" con ⌥),
+  llena el espacio libre sin crear un escritorio. Para eso la decoración es QML
+  propia (`themes/kwin-decoration/catadesk`), con los SVG de McMojave.
+- **En pantalla completa**, al llevar el mouse arriba bajan la barra y una barra
+  de título con los semáforos (`catabar/fullscreen.py`): el verde sale de
+  pantalla completa y el rojo cierra la ventana.
 - **4 dedos a izquierda o derecha** en el trackpad: cambiar de espacio, con la
   animación nativa de KWin (efecto "slide"), que sigue los dedos. KWin fija los
   gestos de escritorio en 4 dedos.

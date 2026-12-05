@@ -585,3 +585,33 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   encima (es una ventana normal); en el bloqueo real no.
 - El bloque (foto, nombre y campo) va centrado en la pantalla.
 - **Probado por el usuario** (2026-12-05): desbloquea con la contraseña.
+
+## Pantalla completa y zoom como en macOS, 2026-12-05
+
+- **Zoom frente a pantalla completa.** KWin no dice de dónde viene una
+  maximización, así que cada origen llega con un modo distinto y
+  `kwin/catadesk-spaces` decide:
+  - Verde → completo (3) → pantalla completa (igual que antes).
+  - Doble clic en el título (`TitlebarDoubleClickCommand=Maximize (vertical
+    only)`) o ⌥+verde → vertical (1) → el script la completa y la anota en
+    `zoomed`.
+  - Lo mismo sobre una ventana con zoom → horizontal (2) → vuelve a su tamaño.
+  - Verde sobre una ventana con zoom → la decoración manda Right → vertical
+    (1) → pantalla completa.
+- **Decoración QML propia:** `themes/kwin-decoration/catadesk`, adaptada de
+  `aurorae.qml`. `install-wayland.sh` genera `kwin4_decoration_qml_catadesk_light`
+  y `_dark`, y `appearance.py` las alterna. Usa los SVG de McMojave más
+  `zoom.svg`, que es el verde con "+". ⌥ se lee de los eventos del mouse: si se
+  aprieta sin mover el mouse, el icono cambia recién al moverlo.
+  Para volver a la de antes: `theme=__aurorae__svg__McMojave-light` en kwinrc.
+- **Barra en pantalla completa:** el bridge manda `full` (`fullScreen`) y
+  CataBar (`catabar/fullscreen.py`) pone una franja OVERLAY de 1 px arriba. Con
+  el mouse 150 ms ahí, la barra pasa a la capa OVERLAY y aparece la tira de
+  título: rojo cierra, amarillo desactivado, verde `exit_fullscreen`. Se oculta
+  400 ms después de que el mouse sale, salvo con un menú POPUP abierto.
+- **Probado aquí:** la decoración carga (clara y oscura, con las mismas medidas
+  de antes: 4/26/4/6). El zoom va y vuelve con una ventana de prueba (queda
+  1440×813 entre la barra y el dock, sin escritorio nuevo). La tira se dibuja
+  bien fuera de pantalla.
+- **Falta probar a mano:** ⌥ sobre el verde, el doble clic en el título, y
+  llevar el mouse arriba en pantalla completa (mostrar, ocultar, verde y rojo).

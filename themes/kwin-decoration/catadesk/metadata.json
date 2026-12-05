@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "KWin/Decoration",
+    "KPlugin": {
+        "Authors": [{ "Name": "CataDesk" }],
+        "Description": "Semáforos de McMojave con el verde de macOS: pantalla completa, o zoom con ⌥",
+        "Id": "kwin4_decoration_qml_catadesk_@MODE@",
+        "License": "GPL",
+        "Name": "CataDesk (@THEME@)"
+    }
+}

@@ -11,6 +11,7 @@ function info(w) {
         id: w.internalId.toString(), cls: w.resourceClass || "", inst: w.resourceName || "",
         title: w.caption || "", pid: w.pid || 0, desktopFile: w.desktopFileName || "",
         minimized: !!w.minimized, normal: !!w.normalWindow && !w.skipTaskbar,
+        full: !!w.fullScreen,
         special: !!(w.specialWindow || w.dock || w.desktopWindow),
         xid: (typeof w.windowId === "number") ? w.windowId : 0
     };
@@ -34,6 +35,7 @@ function watch(w) {
     w.captionChanged.connect(send);
     w.minimizedChanged.connect(send);
     w.desktopsChanged.connect(send);
+    w.fullScreenChanged.connect(send);
 }
 
 workspace.windowList().forEach(watch);

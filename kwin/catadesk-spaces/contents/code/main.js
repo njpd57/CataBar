@@ -2,9 +2,20 @@
 // propio escritorio, como el botón verde de macOS. Al salir de pantalla
 // completa (o al cerrarla) vuelve a su escritorio de origen y el escritorio
 // extra se borra. ⌃⌘F (Ctrl+Meta+F) alterna lo mismo con el teclado.
+//
+// Zoom (doble clic en el título o ⌥+verde) llena el área libre sin crear un
+// espacio. KWin no dice de dónde viene una maximización, así que cada origen
+// llega con un modo distinto (la decoración y kwinrc lo arreglan así):
+//   verde               → completo (3)   → pantalla completa
+//   doble clic / ⌥+verde → vertical (1)   → zoom (se completa aquí)
+//   lo mismo con zoom   → horizontal (2) → vuelve a su tamaño
+//   verde con zoom      → vertical (1)   → pantalla completa
 
 const MAXIMIZE_FULL = 3;
+const MAXIMIZE_VERTICAL = 1;
+const MAXIMIZE_HORIZONTAL = 2;
 const spaces = new Map();   // internalId -> { window, origin, space }
+const zoomed = new Set();   // internalId de las ventanas con zoom
 let busy = false;           // evita reaccionar a nuestros propios cambios
 
 function log(msg) { print("catadesk-spaces: " + msg); }
@@ -61,8 +72,29 @@ function watch(w) {
     if (!w || !w.normalWindow) return;
     // maximizedChanged llega cuando KWin ya terminó de maximizar.
     w.maximizedChanged.connect(function () {
-        if (busy || w.maximizeMode !== MAXIMIZE_FULL || spaces.has(idOf(w))) return;
-        enterSpace(w);
+        if (busy || spaces.has(idOf(w))) return;
+        const id = idOf(w);
+        const mode = w.maximizeMode;
+        if (zoomed.has(id)) {
+            if (mode === MAXIMIZE_FULL) return;
+            zoomed.delete(id);
+            if (mode === MAXIMIZE_HORIZONTAL) {
+                busy = true;
+                w.setMaximize(false, false);
+                busy = false;
+            } else if (mode === MAXIMIZE_VERTICAL) {
+                enterSpace(w);
+            }
+            return;
+        }
+        if (mode === MAXIMIZE_VERTICAL) {
+            busy = true;
+            w.setMaximize(true, true);
+            busy = false;
+            zoomed.add(id);
+        } else if (mode === MAXIMIZE_FULL) {
+            enterSpace(w);
+        }
     });
     w.fullScreenChanged.connect(function () {
         if (busy) return;
@@ -73,6 +105,7 @@ function watch(w) {
 workspace.windowList().forEach(watch);
 workspace.windowAdded.connect(watch);
 workspace.windowRemoved.connect(function (w) {
+    zoomed.delete(idOf(w));
     if (spaces.has(idOf(w))) leaveSpace(idOf(w), true);
 });
 

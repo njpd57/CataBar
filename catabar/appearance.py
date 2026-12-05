@@ -67,8 +67,14 @@ def set_dark(dark):
         _run("dconf", "write", "/net/launchpad/plank/docks/dock1/theme", f"'{plank}'")
     deco = cfg.get(f"{mode}_kwin_decoration")
     if deco:
+        # Decoración QML de CataDesk (la instala scripts/install-wayland.sh);
+        # si no está, el tema Aurorae de siempre.
+        pkg = f"kwin4_decoration_qml_catadesk_{mode}"
+        data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+        theme = pkg if os.path.isdir(os.path.join(data, "kwin/decorations", pkg)) \
+            else f"__aurorae__svg__{deco}"
         _run("kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2",
-             "--key", "theme", f"__aurorae__svg__{deco}")
+             "--key", "theme", theme)
         _kwin_reconfigure()
     s.set_string("color-scheme", "prefer-dark" if dark else "default")
 

@@ -14,3 +14,4 @@ class WindowInfo:
     minimized: bool = False
     is_desktop: bool = False  # escritorio, dock, panel: no es una "app"
     xid: int = 0            # ventana X11 (también XWayland); 0 si es Wayland nativa
+    fullscreen: bool = False  # en pantalla completa (solo con KWin)

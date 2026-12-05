@@ -92,6 +92,9 @@ class Bar(Gtk.ApplicationWindow):
             from .keys import MediaKeys
             self.keys = MediaKeys(self.volume)
             self.backend.connect_key(self.keys.handle)
+            # En pantalla completa, la barra y los semáforos bajan con el mouse.
+            from .fullscreen import FullscreenReveal
+            self.fullscreen = FullscreenReveal(self, self.backend)
 
     def _write_app_names(self, wins, _active):
         import json

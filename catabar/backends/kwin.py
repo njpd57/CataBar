@@ -37,6 +37,7 @@ function catadeskInfo(w) {
         id: w.internalId.toString(), cls: w.resourceClass || "", inst: w.resourceName || "",
         title: w.caption || "", pid: w.pid || 0, desktopFile: w.desktopFileName || "",
         minimized: !!w.minimized, normal: !!w.normalWindow && !w.skipTaskbar,
+        full: !!w.fullScreen,
         special: !!(w.specialWindow || w.dock || w.desktopWindow),
         xid: (typeof w.windowId === "number") ? w.windowId : 0
     };
@@ -101,7 +102,7 @@ def _parse(d):
         title=d.get("title", ""), pid=int(d.get("pid") or 0),
         desktop_file=d.get("desktopFile", ""), minimized=bool(d.get("minimized")),
         is_desktop=bool(d.get("special")) or not d.get("normal", True),
-        xid=int(d.get("xid") or 0))
+        xid=int(d.get("xid") or 0), fullscreen=bool(d.get("full")))
 
 
 class BridgeReceiver:
@@ -224,3 +225,7 @@ if (w) {
 
     def minimize(self, info):
         self.scripts.run("var w = catadeskFind(%s); if (w) w.minimized = true;" % _js_str(info.id))
+
+    def exit_fullscreen(self, info):
+        # kwin/catadesk-spaces devuelve la ventana a su escritorio de origen.
+        self.scripts.run("var w = catadeskFind(%s); if (w) w.fullScreen = false;" % _js_str(info.id))

@@ -76,9 +76,30 @@ for t in McMojave-light McMojave; do
   rm -rf "$DATA/aurorae/themes/$t"
   cp -r "$DIR/themes/aurorae/$t" "$DATA/aurorae/themes/"
 done
+# Decoración QML propia (themes/kwin-decoration/catadesk), que dibuja esos SVG
+# con el botón verde de macOS: con ⌥ muestra "+" y hace zoom. Se genera una
+# variante por modo: kwin4_decoration_qml_catadesk_light y _dark.
+deco_pkg() {  # modo, tema aurorae, color del título activo, inactivo
+  local dst="$DATA/kwin/decorations/kwin4_decoration_qml_catadesk_$1"
+  rm -rf "$dst"
+  cp -r "$DIR/themes/kwin-decoration/catadesk" "$dst"
+  sed -i -e "s|@MODE@|$1|g" -e "s|@THEME@|$2|g" "$dst/metadata.json"
+  sed -i -e "s|@THEMEDIR@|$DATA/aurorae/themes/$2|g" -e "s|@ACTIVE_TEXT@|$3|g" \
+         -e "s|@INACTIVE_TEXT@|$4|g" "$dst/contents/ui/main.qml"
+}
+mkdir -p "$DATA/kwin/decorations"
+deco_pkg light McMojave-light "#444444" "#b1b1b1"
+deco_pkg dark McMojave "#e1e1e1" "#e1787878"
+mode=light
+case "$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme 2>/dev/null)" in
+  *McMojave|*_dark) mode=dark ;;
+esac
 kw org.kde.kdecoration2 library org.kde.kwin.aurorae
-kw org.kde.kdecoration2 theme __aurorae__svg__McMojave-light
-echo "✓ kwinrc (decoración McMojave-light)"
+kw org.kde.kdecoration2 theme "kwin4_decoration_qml_catadesk_$mode"
+# Doble clic en el título = zoom (sin espacio nuevo). Llega como maximizar en
+# vertical y kwin/catadesk-spaces lo completa.
+kw Windows TitlebarDoubleClickCommand "Maximize (vertical only)"
+echo "✓ kwinrc (decoración CataDesk, $mode)"
 
 # 3. Teclado: la misma distribución que usa X11 hoy.
 layout="$(setxkbmap -query 2>/dev/null | awk '/^layout/{print $2}')"
