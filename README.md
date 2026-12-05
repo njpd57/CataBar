@@ -38,12 +38,24 @@ scripts/uninstall.sh   # deja todo como estaba
 
 - **Apps GtkApplication** (Mousepad, GNOME, etc.) funcionan solas.
 - **Apps GTK3 con barra de menús clásica** (Thunar, etc.): necesitan
-  `appmenu-gtk-module`, que **Fedora no empaqueta**. Hay que compilarlo desde
+  `appmenu-gtk-module`, que **Fedora no empaqueta**. `scripts/build-appmenu.sh`
+  lo compila desde
   [vala-panel-appmenu](https://gitlab.com/vala-panel-project/vala-panel-appmenu)
-  (subproyecto `subprojects/appmenu-gtk-module`) y luego volver a correr
-  `scripts/install.sh`.
-  Las apps que abras desde ese momento mostrarán su menú en CataBar y ocultarán
-  la barra de menús interna.
+  junto con el ayudante de CataDesk (`helpers/appmenu-watch`):
+  ```sh
+  sudo dnf install meson ninja-build gtk3-devel plasma-wayland-protocols
+  scripts/build-appmenu.sh                       # compila (sin root)
+  sudo scripts/build-appmenu.sh --instalar-modulo
+  scripts/install.sh                             # lo activa en XFCE
+  ```
+  Las apps que abras desde ese momento (en CataDesk, después de volver a entrar
+  a la sesión) mostrarán su menú en CataBar y ocultarán la barra de menús
+  interna; si CataBar no está corriendo, la vuelven a mostrar.
+- **En CataDesk, las apps Wayland nativas** le anuncian el menú a KWin
+  (`org_kde_kwin_appmenu`) y KWin no se lo cuenta a los scripts.
+  `helpers/appmenu-watch` lo lee con `org_kde_plasma_window_management` y
+  CataBar lo cruza con la ventana activa. Así funcionan Thunar y las demás GTK3
+  (y las Qt que lo anuncian) sin pasar a XWayland.
 - **Apps Qt y LibreOffice:** se registran en `com.canonical.AppMenu.Registrar`,
   que CataBar provee.
 - **Chrome, Firefox, Electron y GTK4 no exportan su menú.** Para ellas solo se

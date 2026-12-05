@@ -4,6 +4,9 @@ Dos fuentes, en este orden:
 1. GMenuModel exportado por la app (GtkApplication o appmenu-gtk-module),
    anunciado en propiedades X _GTK_* de la ventana.
 2. dbusmenu registrado en com.canonical.AppMenu.Registrar (Qt, LibreOffice…).
+3. En CataDesk, para las ventanas Wayland nativas: el dbusmenu que la app le
+   anunció a KWin (appmenu-gtk-module en GTK3), visto por helpers/appmenu-watch
+   (services/wlmenus.py).
 Si no hay ninguna (Chrome, Firefox, Electron), no se muestra nada.
 """
 
@@ -36,16 +39,20 @@ class MenuButton(Item):
 
 
 class GlobalMenu(Gtk.Box):
-    def __init__(self, cfg, backend, registrar):
+    def __init__(self, cfg, backend, registrar, wl_menus=None):
         super().__init__(spacing=0)
         self.conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self.registrar = registrar
+        self.wl_menus = wl_menus
         self.xid = None
+        self.uuid = None
         self._token = 0
         self._model = None
         self._model_handlers = []
         self._dm = None
         registrar.connect_changed(self._on_registrar)
+        if wl_menus is not None:
+            wl_menus.connect_changed(self._on_wl_menu)
         backend.connect_changed(self._on_active)
 
     # --- Cambio de ventana -----------------------------------------------
@@ -53,10 +60,15 @@ class GlobalMenu(Gtk.Box):
         self._token += 1
         token = self._token
         self._clear()
-        # Solo las ventanas X11 (o XWayland) anuncian su menú: las Wayland
-        # nativas no tienen xid.
-        if window is None or names.is_desktop(window) or not window.xid:
+        self.uuid = None
+        if window is None or names.is_desktop(window):
             self.xid = None
+            return
+        if not window.xid:
+            # Wayland nativa: sin propiedades X; el menú lo cuenta KWin.
+            self.xid = None
+            self.uuid = getattr(window, "id", None)
+            self._try_wayland()
             return
         self.xid = window.xid
         x11.read_string_props(self.xid, GTK_PROPS,
@@ -137,12 +149,23 @@ class GlobalMenu(Gtk.Box):
             self.pack_start(btn, False, False, 0)
         self.show_all()
 
-    # --- dbusmenu (registrar) ---------------------------------------------
+    # --- dbusmenu (registrar o KWin) --------------------------------------
+    def _on_wl_menu(self, uuid):
+        if self.uuid and uuid == self.uuid.strip("{}"):
+            self._clear()
+            self._try_wayland()
+
+    def _try_wayland(self):
+        found = self.wl_menus.lookup(self.uuid) if self.wl_menus and self.uuid else None
+        if found:
+            self._show_dbusmenu(*found)
+
     def _try_dbusmenu(self):
         found = self.registrar.lookup(self.xid) if self.xid else None
-        if not found:
-            return
-        service, path = found
+        if found:
+            self._show_dbusmenu(*found)
+
+    def _show_dbusmenu(self, service, path):
         self._dm = DbusmenuGtk3.Menu.new(service, path)
         client = self._dm.get_client()
         client.connect("layout-updated", lambda *_a: self._rebuild_dbusmenu(client))
@@ -161,8 +184,14 @@ class GlobalMenu(Gtk.Box):
         for node in root.get_children():
             if not node.property_get_bool("visible") and node.property_exist("visible"):
                 continue
+            # Sin etiqueta propia libdbusmenu devuelve «Label Empty»; y arriba
+            # solo van menús (appmenu-gtk-module exporta también un ítem suelto
+            # sin nada en Thunar).
+            if not node.property_exist("label"):
+                continue
             label = node.property_get("label") or ""
-            if not label:
+            if not label or (node.property_get("children-display") != "submenu"
+                             and not node.get_children()):
                 continue
             btn = MenuButton(label, lambda n=node: self._dbus_submenu(client, n))
             self.pack_start(btn, False, False, 0)

@@ -56,6 +56,10 @@ class Bar(Gtk.ApplicationWindow):
 
         self.backend = make_backend()
         registrar = Registrar()
+        wl_menus = None
+        if env.IS_WAYLAND:
+            from .services.wlmenus import WaylandMenus
+            wl_menus = WaylandMenus()
 
         layout = Gtk.Box()
         layout.get_style_context().add_class("layout")
@@ -63,7 +67,7 @@ class Bar(Gtk.ApplicationWindow):
         right = Gtk.Box()
         left.pack_start(LogoMenu(cfg, self.backend), False, False, 0)
         left.pack_start(AppName(cfg, self.backend), False, False, 0)
-        left.pack_start(GlobalMenu(cfg, self.backend, registrar), False, False, 0)
+        left.pack_start(GlobalMenu(cfg, self.backend, registrar, wl_menus), False, False, 0)
         self.volume = Volume(cfg)
         widgets = [Tray(cfg), Bluetooth(cfg), Wifi(cfg), self.volume, Battery(cfg), Clock(cfg)]
         if env.IS_WAYLAND:

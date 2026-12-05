@@ -572,7 +572,7 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   - La ventana de Cambiar fondo.
   - Qué muestra la barra (menú global) cuando el escritorio tiene el foco.
 
-## Lote 8: sonidos del sistema, 2026-12-04
+## Lote 8: sonidos del sistema y menú global en Wayland, 2026-12-04
 
 ### Sonidos (listo)
 - **Qué:** el usuario eligió sonidos **generados** (no se pueden usar los de
@@ -600,6 +600,64 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
 - **Arreglo de paso:** `catadesktop/wallpaper.py` tocaba GTK desde el hilo de
   miniaturas y fallaba al cerrar la ventana mientras cargaba. Ahora el hilo solo
   decodifica.
+
+### Menú global en Wayland (código listo, falta compilar)
+- **Problema:** en CataDesk, Thunar y las GTK3 son Wayland nativas, sin xid, así
+  que CataBar no veía su menú. appmenu-gtk-module (versión actual) tiene la
+  plataforma `kwin-wayland`: anuncia `servicio + ruta` del dbusmenu con
+  `org_kde_kwin_appmenu`. Pero KWin 6.8 **no lo expone** ni a los scripts (solo
+  `hasApplicationMenu`) ni por D-Bus (`getWindowInfo` no lo trae). Lo comprobé
+  con un script de prueba.
+- **Solución (la eligió el usuario):**
+  - `helpers/appmenu-watch/main.c`, un cliente Wayland en C, se suscribe a
+    `org_kde_plasma_window_management`. KWin 6.8 no restringe ese protocolo:
+    no aparecen chequeos de permisos en libkwin.
+  - Por cada ventana (`window_with_uuid`/`window_created` →
+    `get_window_by_uuid`) escribe `menu <uuid> <servicio> <ruta>` o
+    `gone <uuid>`. Usa `wl_proxy_add_dispatcher` para no depender de la
+    versión del XML.
+  - `catabar/services/wlmenus.py` lo lanza y lo reinicia hasta 5 veces.
+    `left/global_menu.py`, si la ventana activa no tiene xid, busca su uuid (el
+    `internalId` del bridge, sin llaves) y usa el mismo cliente dbusmenu de Qt.
+- **Compilación:** `scripts/build-appmenu.sh` clona vala-panel-appmenu fijado a
+  `9babfaa…`, compila solo el subproyecto del módulo (`-Dgtk=3 -Dwayland=true`,
+  estático) y el ayudante. El módulo se copia con `sudo … --instalar-modulo` a
+  `/usr/lib64/gtk-3.0/modules`.
+- `session/catadesk-session` exporta `GTK_MODULES` con
+  appmenu-gtk-module y canberra-gtk-module si están instalados, porque las apps
+  Wayland no leen `/Gtk/Modules` de xsettings.
+- El módulo solo esconde la barra de menús de la app mientras existe
+  `com.canonical.AppMenu.Registrar` (lo da CataBar): si CataBar se cae, el menú
+  vuelve a la ventana.
+- **Compilación, detalles:**
+  - el módulo compilado como raíz no encuentra su subproyecto
+    appmenu-glib-translator: el script lo enlaza en `subprojects/`.
+  - el traductor exige `vapigen` para un .vapi que el módulo en C no usa: el
+    script lo quita de la copia clonada.
+  - el módulo depende de `libappmenu-gtk3-parser.so.0`: se instala desde
+    `meson install --destdir build/appmenu-stage --tags runtime`, sin el rpath
+    al directorio de compilación.
+- **Probado en CataDesk (con capturas):**
+  - KWin ofrece `org_kde_kwin_appmenu_manager` v2 y
+    `org_kde_plasma_window_management` v21.
+  - Thunar con el módulo publica `/org/xfce/Thunar/menus/dbusmenu/0`, el
+    ayudante informa `menu <uuid de la ventana> :1.259 …`, y la barra muestra
+    File, Edit, View, Go, Bookmarks y Help, con la barra interna de Thunar
+    escondida.
+- **Ojo:**
+  - libdbusmenu devuelve «Label Empty» si un ítem no tiene etiqueta; el módulo
+    exporta uno así arriba en Thunar. `global_menu` solo muestra arriba ítems
+    con etiqueta y submenú.
+  - El ayudante usa `PR_SET_PDEATHSIG`: sin eso quedaba huérfano al reiniciar
+    CataBar.
+  - Thunar corre como servicio (`Thunar --daemon`, autoarranque). Para que tome
+    el módulo hay que reiniciarlo (`thunar -q`) o volver a entrar a la sesión
+    (`catadesk-session` exporta `GTK_MODULES`).
+- **Falta probar a mano:**
+  - abrir los submenús y usarlos (sin «Label Empty» adentro)
+  - XFCE (después de `scripts/install.sh`)
+  - otras apps GTK3 con barra de menús clásica
+  - volver a entrar a la sesión
 
 ## Bloqueo con estilo Catalina otra vez, 2026-12-05
 

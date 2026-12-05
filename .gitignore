@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 backup/
+build/
+helpers/appmenu-watch/catadesk-appmenu-watch
