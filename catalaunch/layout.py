@@ -2,8 +2,13 @@
 
 Se guarda en ~/.config/catalaunch/layout.json:
 
-    {"pages": [["firefox.desktop", {"folder": "Utilidades", "apps": ["a.desktop", ...]}, ...],
-               [...]]}
+    {"version": 2,
+     "pages": [["firefox.desktop", {"folder": "Utilidades", "apps": ["a.desktop", ...]}, ...],
+               [...]],
+     "hidden": ["rofi.desktop", ...]}
+
+Las apps de "hidden" no se ven en la cuadrícula, pero sí en la búsqueda.
+Un archivo sin "version" (o más antigua) se rehace con el orden por defecto.
 
 En memoria, una app es su id de .desktop (str) y una carpeta es un `Folder`.
 Este módulo no depende de GTK: la lista de apps instaladas llega desde afuera.
@@ -12,6 +17,7 @@ Este módulo no depende de GTK: la lista de apps instaladas llega desde afuera.
 import json
 import os
 
+VERSION = 2
 COLS, ROWS = 7, 5
 PER_PAGE = COLS * ROWS
 
@@ -60,6 +66,8 @@ class Layout:
     def __init__(self, path=PATH):
         self.path = path
         self.pages = [[]]
+        self.hidden = set()
+        self.version = VERSION
 
     # --- Persistencia -----------------------------------------------------
     def load(self):
@@ -80,13 +88,20 @@ class Layout:
                                       [str(a) for a in entry["apps"]]))
             pages.append(out)
         self.pages = pages or [[]]
+        hidden = data.get("hidden", []) if isinstance(data, dict) else []
+        self.hidden = {str(a) for a in hidden} if isinstance(hidden, list) else set()
+        version = data.get("version", 0) if isinstance(data, dict) else 0
+        self.version = version if isinstance(version, int) else 0
         self.normalize()
         return True
 
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        data = {"pages": [[e if isinstance(e, str) else {"folder": e.name, "apps": e.apps}
-                           for e in page] for page in self.pages]}
+        self.version = VERSION
+        data = {"version": VERSION,
+                "pages": [[e if isinstance(e, str) else {"folder": e.name, "apps": e.apps}
+                           for e in page] for page in self.pages],
+                "hidden": sorted(self.hidden)}
         tmp = self.path + ".tmp"
         with open(tmp, "w") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
@@ -124,7 +139,8 @@ class Layout:
                     e.apps = [a for a in e.apps if a in present]
             page[:] = [e for e in page
                        if (e in present if isinstance(e, str) else e.apps)]
-        known = set(self.all_apps())
+        self.hidden &= present
+        known = set(self.all_apps()) | self.hidden
         for app in installed:
             if app not in known:
                 known.add(app)
@@ -133,6 +149,30 @@ class Layout:
                 self.pages[-1].append(app)
         self.normalize()
         return self._snapshot() != before
+
+    def hide(self, app_id):
+        """Saca una app de la cuadrícula (y de su carpeta) y la marca oculta."""
+        for page in self.pages:
+            for e in page:
+                if isinstance(e, Folder) and app_id in e.apps:
+                    e.apps.remove(app_id)
+            page[:] = [e for e in page if e != app_id]
+        self.hidden.add(app_id)
+        self.normalize()
+
+    def unhide(self, app_id):
+        """Vuelve a mostrar una app oculta, al final de la última página."""
+        if app_id not in self.hidden:
+            return
+        self.hidden.discard(app_id)
+        if app_id not in self.all_apps():
+            self.pages[-1].append(app_id)
+        self.normalize()
+
+    def reset(self, pages, hidden):
+        self.pages = [list(pg) for pg in pages] or [[]]
+        self.hidden = set(hidden)
+        self.normalize()
 
     def remove(self, entry):
         """Saca una entrada de su página (sin normalizar)."""
@@ -192,5 +232,5 @@ class Layout:
         self.pages = [pg for i, pg in enumerate(self.pages) if pg or i == keep_empty] or [[]]
 
     def _snapshot(self):
-        return [[e if isinstance(e, str) else (e.name, tuple(e.apps)) for e in pg]
-                for pg in self.pages]
+        return ([[e if isinstance(e, str) else (e.name, tuple(e.apps)) for e in pg]
+                 for pg in self.pages], sorted(self.hidden))

@@ -14,8 +14,8 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo
 
 from catadock.util import APP_TARGET, DOCK_ZONE, launch, rounded
 
-from . import background, uninstall
-from .layout import COLS, PER_PAGE, Folder, Layout
+from . import background, defaults, uninstall
+from .layout import COLS, PER_PAGE, VERSION, Folder, Layout
 
 FCOLS, FROWS = 5, 3            # cuadrícula de una carpeta abierta
 F_PER_PAGE = FCOLS * FROWS
@@ -24,7 +24,9 @@ LABEL_H = 18
 APPEAR_TIME = 0.22             # apertura y cierre
 FOLDER_TIME = 0.2
 DRAG_START = 6
-MERGE_DWELL = 0.4              # segundos sobre un icono para crear carpeta
+MERGE_DWELL = 0.3              # segundos sobre un icono para crear carpeta
+MERGE_RADIUS = 0.4             # zona central del icono que crea carpeta (fracción)
+REORDER_DWELL = 0.25           # segundos quieto entre iconos para reacomodar
 EDGE_DWELL = 0.6               # segundos junto al borde para cambiar de página
 EDGE = 0.04                    # ancho del borde, en fracción de pantalla
 SWIPE_GAIN = 10.0              # GTK divide por 10 el desplazamiento del touchpad
@@ -120,7 +122,10 @@ class Grid(Gtk.DrawingArea):
         self.drop_index = None
         self.merge_target = None
         self.merge_since = 0.0
+        self.pending_index = None     # reacomodo que espera REORDER_DWELL
+        self.pending_since = 0.0
         self.edge_since = None
+        self._menu = None
         self.cur = {}                 # clave -> [x, y] animados
         self.targets = {}
         self._tick_id = None
@@ -154,7 +159,11 @@ class Grid(Gtk.DrawingArea):
         order = sorted(infos, key=lambda a: _fold(infos[a].get_name()))
         loaded = True
         if not self._loaded:
-            loaded = self._loaded = self.layout.load()
+            loaded = self.layout.load()
+            if not loaded or self.layout.version < VERSION:
+                self._apply_defaults()
+                loaded = False
+            self._loaded = True
         if self.layout.sync(order) or not loaded:
             self.layout.save()
         self.icons = {k: v for k, v in self.icons.items() if k in infos}
@@ -162,6 +171,42 @@ class Grid(Gtk.DrawingArea):
             self.set_query(self.query)
         self.page = min(self.page, self.n_pages() - 1)
         self.queue_draw()
+
+    def _apply_defaults(self):
+        """Orden de fábrica, como un Mac recién instalado (ver defaults.py)."""
+        apps = {a: (self.search_text[a][0], self.categories(a)) for a in self.infos}
+        pages, hidden = defaults.build(apps)
+        self.layout.reset(pages, hidden)
+
+    def reset_layout(self):
+        self.close_folder()
+        self._apply_defaults()
+        self.layout.save()
+        self.labels = {}
+        self.page = 0
+        self.cur = {}
+        if self.query:
+            self.set_query(self.query)
+        self.animate()
+
+    def hide_app(self, app_id):
+        self.layout.hide(app_id)
+        self.layout.save()
+        if self.open_folder is not None and self.layout.find(self.open_folder) is None:
+            self.close_folder()       # la carpeta quedó con una app y se deshizo
+        self.page = min(self.page, self.n_pages() - 1)
+        self.animate()
+
+    def unhide_app(self, app_id):
+        self.layout.unhide(app_id)
+        self.layout.save()
+        self.animate()
+
+    def unhide_all(self):
+        for app_id in sorted(self.layout.hidden, key=lambda a: _fold(self.name_of(a))):
+            self.layout.unhide(app_id)
+        self.layout.save()
+        self.animate()
 
     def _reload_once(self):
         if self.drag is None:
@@ -241,7 +286,7 @@ class Grid(Gtk.DrawingArea):
             self.results = []
         else:
             scored = []
-            for app_id in self.layout.all_apps():
+            for app_id in self.layout.all_apps() + sorted(self.layout.hidden):
                 name, hay = self.search_text.get(app_id, ("", ""))
                 if name.startswith(q):
                     rank = 0
@@ -668,6 +713,9 @@ class Grid(Gtk.DrawingArea):
 
     # --- Mouse ------------------------------------------------------------
     def _on_press(self, _w, event):
+        if event.type == Gdk.EventType.BUTTON_PRESS and event.button == 3 and self.drag is None:
+            self._context_menu(event)
+            return True
         if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 1:
             return True
         if self.jiggle:
@@ -763,6 +811,62 @@ class Grid(Gtk.DrawingArea):
         self.queue_draw()
         return True
 
+    # --- Menú contextual -----------------------------------------------------
+    def _context_menu(self, event):
+        self._cancel_hold()
+        self.press = None
+        g = self.geometry()
+        if self.open_folder is not None:
+            px, py, pw, ph = self.panel_rect(g, self.open_folder)
+            if not (px <= event.x <= px + pw and py <= event.y <= py + ph):
+                self.close_folder()
+                return
+            entry = self._hit_folder(g, event.x, event.y)
+        else:
+            entry = self._hit_main(g, event.x, event.y)
+
+        menu = Gtk.Menu()
+
+        def add(label, cb=None, into=menu):
+            item = Gtk.MenuItem(label=label)
+            if cb is not None:
+                item.connect("activate", lambda *_a: cb())
+            into.append(item)
+            return item
+
+        if isinstance(entry, Folder):
+            add("Abrir", lambda: self.open(entry))
+        elif entry is not None:
+            add("Abrir", lambda: self.launch(entry))
+            menu.append(Gtk.SeparatorMenuItem())
+            if entry in self.layout.hidden:
+                add("Mostrar en el Launchpad", lambda: self.unhide_app(entry))
+            else:
+                add("Ocultar del Launchpad", lambda: self.hide_app(entry))
+        else:
+            hidden = sorted(self.layout.hidden, key=lambda a: _fold(self.name_of(a)))
+            item = add(f"Apps ocultas ({len(hidden)})")
+            if hidden:
+                sub = Gtk.Menu()
+                for app_id in hidden:
+                    add(self.name_of(app_id), lambda a=app_id: self.unhide_app(a), into=sub)
+                sub.append(Gtk.SeparatorMenuItem())
+                add("Mostrar todas", self.unhide_all, into=sub)
+                item.set_submenu(sub)
+            else:
+                item.set_sensitive(False)
+            menu.append(Gtk.SeparatorMenuItem())
+            reset = add("Restablecer orden")
+            sub = Gtk.Menu()
+            add("Restablecer: se pierden las carpetas y el orden actual",
+                self.reset_layout, into=sub)
+            reset.set_submenu(sub)
+        menu.show_all()
+        menu.attach_to_widget(self, None)
+        self._menu = menu             # que no lo recoja el recolector mientras se ve
+        menu.popup_at_pointer(event)
+        self.queue_draw()
+
     # --- Arrastrar --------------------------------------------------------
     def _start_drag(self, entry, in_folder):
         self.drag = Drag(entry, self.open_folder if in_folder else None)
@@ -772,6 +876,7 @@ class Grid(Gtk.DrawingArea):
             pos = self.layout.find(entry)
             self.drop_index = pos[1] if pos and pos[0] == self.page else None
         self.merge_target = None
+        self.pending_index = None
         self.edge_since = None
 
     def _update_drop(self, g, now):
@@ -797,25 +902,36 @@ class Grid(Gtk.DrawingArea):
                                PER_PAGE // COLS, g["cw"], g["ch"])
         if idx is None or not (g["top"] <= d.y <= g["bottom"]):
             self.merge_target = None
+            self.pending_index = None
             return
         arr = self.page_entries(self.page)
         target = arr[idx] if idx < len(arr) else None
+        # Centro de un icono: preparar la carpeta, sin mover nada. Antes el
+        # hueco se corría a esa celda apenas entraba el cursor y el icono de
+        # destino se escapaba, así que nunca se llegaba a crear la carpeta.
         if target is not None and target is not GAP and isinstance(d.entry, str):
             ix, iy = self._cell(g, idx, g["side"], g["top"])
             c = g["icon"] / 2
-            if math.hypot(d.x - (ix + c), d.y - (iy + c)) < g["icon"] * 0.34:
+            if math.hypot(d.x - (ix + c), d.y - (iy + c)) < g["icon"] * MERGE_RADIUS:
                 if self.merge_target is not target:
                     self.merge_target, self.merge_since = target, now
+                self.pending_index = None
                 return
         self.merge_target = None
-        if target is not GAP:
-            n = len([e for e in arr if e is not GAP])
-            self.drop_index = min(idx, n)
+        # Entre iconos: reacomodar solo si el cursor se queda quieto un momento.
+        n = len([e for e in arr if e is not GAP])
+        want = min(idx, n)
+        if want == self.drop_index:
+            self.pending_index = None
+        elif want != self.pending_index:
+            self.pending_index, self.pending_since = want, now
 
     def _drag_timers(self, g, now):
         d = self.drag
         if d.in_folder:
             return
+        if self.pending_index is not None and now - self.pending_since >= REORDER_DWELL:
+            self.drop_index, self.pending_index = self.pending_index, None
         edge = g["W"] * EDGE
         direction = -1 if d.x < edge else (1 if d.x > g["W"] - edge else 0)
         if direction == 0:
@@ -829,6 +945,7 @@ class Grid(Gtk.DrawingArea):
             if new != self.page:
                 self.page = new
                 self.merge_target = None
+                self.pending_index = None
                 self.drop_index = len([e for e in self.page_entries(new) if e is not GAP])
 
     def merging(self):
@@ -837,6 +954,8 @@ class Grid(Gtk.DrawingArea):
 
     def _drop(self):
         merge = self.merging()
+        if not merge and self.pending_index is not None:
+            self.drop_index = self.pending_index      # soltó donde está el cursor
         d, self.drag = self.drag, None
         if d.in_folder:
             folder = d.folder
@@ -856,6 +975,7 @@ class Grid(Gtk.DrawingArea):
             self.layout.normalize()
         self.layout.save()
         self.merge_target = None
+        self.pending_index = None
         self.drop_index = None
         self.edge_since = None
         self.page = min(self.page, self.n_pages() - 1)
@@ -866,7 +986,7 @@ class Grid(Gtk.DrawingArea):
         self.press = None
         if d is not None and d.folder is not None and not d.in_folder:
             d.folder.apps.append(d.entry)     # vuelve a su carpeta
-        self.merge_target = self.drop_index = None
+        self.merge_target = self.drop_index = self.pending_index = None
         self.page = min(self.page, self.n_pages() - 1)
         self.animate()
 
