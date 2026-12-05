@@ -1,5 +1,8 @@
-// Pantalla de bloqueo estilo macOS Catalina (solo la parte visual).
-// La carga SessionManagement.qml; ver la explicación ahí.
+// Pantalla de bloqueo estilo macOS Catalina: SOLO la parte visual.
+// La carga Unlock.qml con un Loader y le pasa `engine` (el propio Unlock), que
+// tiene el campo de contraseña, la verificación con PAM y el foco. Si este
+// archivo falla, el Loader queda vacío y se ve la pantalla azul, que sigue
+// desbloqueando igual.
 //
 // - Fondo: ~/.cache/catadesk/lockscreen.png (el fondo de pantalla desenfocado,
 //   lo genera CataBar). Sin él, un degradado oscuro.
@@ -12,100 +15,20 @@ Item {
     id: root
     anchors.fill: parent
 
-    // El campo de contraseña real (de la pantalla de respaldo), para mostrar
-    // cuántos caracteres se escribieron. Se busca entre los hijos de la raíz.
-    property var field: null
-    readonly property int typed: input.text.length
-    readonly property var auth: typeof authenticator !== "undefined" ? authenticator : null
+    property var engine: null
+    readonly property var auth: engine ? engine.auth : null
+    readonly property int typed: engine ? engine.typed : 0
+    readonly property bool capsLock: engine ? engine.capsLock : false
     readonly property string userName: typeof kscreenlocker_userName !== "undefined" ? kscreenlocker_userName : ""
     readonly property string userImage: typeof kscreenlocker_userImage !== "undefined" ? String(kscreenlocker_userImage) : ""
-    // CataLock → Loader → SessionManagement → raíz de la pantalla de bloqueo.
-    readonly property var lockRoot: parent && parent.parent ? parent.parent.parent : null
-    readonly property bool capsLock: lockRoot !== null && lockRoot.capsLockOn === true
     property string message: ""
 
-    function findField(item) {
-        if (!item || item === root)
-            return null;
-        if (item.echoMode !== undefined && item.echoMode === TextInput.Password && item.text !== undefined)
-            return item;
-        const kids = item.children || [];
-        for (let i = 0; i < kids.length; i++) {
-            const found = findField(kids[i]);
-            if (found)
-                return found;
-        }
-        return null;
-    }
-
-    Timer {
-        interval: 300
-        repeat: true
-        running: root.field === null
-        onTriggered: {
-            root.field = root.findField(root.lockRoot);
-            if (root.field)
-                root.field.text = input.text;
-        }
-    }
-
-    // --- Contraseña -----------------------------------------------------------
-    // Se escribe en un campo propio (visible, así siempre puede tener el foco) y
-    // se copia al campo real de la pantalla de respaldo, que queda debajo. Enter
-    // hace lo mismo que el original: startAuthenticating(); cuando PAM pide la
-    // contraseña, la pantalla de respaldo le manda el texto del campo real.
-    //
-    // Error de kscreenlocker 6.8.4: al abrirse llama a startAuthenticating()
-    // antes de que el proceso de PAM esté listo ("Worker not ready yet"); falla,
-    // pero el estado queda en "Authenticating" (busy) para siempre, con el campo
-    // desactivado. Por eso, si al dar Enter está ocupado y PAM no está pidiendo
-    // la contraseña, se cancela esa verificación fantasma y se empieza otra.
     function submit() {
-        if (!root.auth || input.text.length === 0)
-            return;
-        if (root.field)
-            root.field.text = input.text;
-        else
-            console.warn("CataLock: no encontré el campo real de contraseña");
-        if (root.auth.busy && root.auth.promptForSecret) {
-            // PAM ya espera la contraseña: se la manda la pantalla de respaldo.
-            root.auth.respond(input.text);
-        } else if (root.auth.busy) {
-            root.auth.stopAuthenticating();
-            restart.restart();
-        } else {
-            root.auth.startAuthenticating();
+        if (engine) {
+            engine.submit();
+            engine.focusInput();
         }
     }
-    Timer {
-        id: restart
-        interval: 300
-        onTriggered: root.auth.startAuthenticating()
-    }
-
-    TextInput {
-        id: input
-        // Transparente (los puntos los dibuja la píldora), pero visible y
-        // dentro de la pantalla: un item oculto no recibe teclas.
-        x: 0; y: 0; width: 1; height: 1
-        opacity: 0
-        focus: true
-        echoMode: TextInput.Password
-        onTextChanged: if (root.field) root.field.text = text
-        Keys.onReturnPressed: root.submit()
-        Keys.onEnterPressed: root.submit()
-        Keys.onEscapePressed: text = ""
-    }
-
-    // La pantalla de respaldo le devuelve el foco a su campo después de cada
-    // intento: aquí se recupera, siempre que no se esté verificando.
-    Timer {
-        interval: 400
-        repeat: true
-        running: true
-        onTriggered: if (!input.activeFocus) input.forceActiveFocus()
-    }
-    Component.onCompleted: input.forceActiveFocus()
 
     // --- Fondo --------------------------------------------------------------
     Rectangle {
@@ -127,7 +50,7 @@ Item {
     Column {
         id: block
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(parent.height * 0.56) - 64
+        anchors.verticalCenter: parent.verticalCenter
         spacing: 14
 
         Item {
@@ -246,10 +169,7 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: {
-                            root.submit();
-                            input.forceActiveFocus();
-                        }
+                        onClicked: root.submit()
                     }
                 }
 
@@ -275,25 +195,24 @@ Item {
         }
     }
 
-    // Un clic en cualquier parte devuelve el foco al campo real.
+    // Un clic en cualquier parte devuelve el foco al campo de contraseña.
     MouseArea {
         anchors.fill: parent
         z: -1
-        onClicked: input.forceActiveFocus()
+        onClicked: if (root.engine) root.engine.focusInput()
     }
 
     Connections {
+        target: root.engine
+        ignoreUnknownSignals: true
+        function onRejected() {
+            root.message = "";
+            shake.restart();        // como en macOS: se borra y se sacude
+        }
+    }
+    Connections {
         target: root.auth
         ignoreUnknownSignals: true
-        function onFailed() {
-            root.message = "";
-            input.text = "";        // como en macOS: se borra y se sacude
-            shake.restart();
-        }
-        function onBusyChanged() {
-            if (root.auth && !root.auth.busy)
-                Qt.callLater(input.forceActiveFocus);
-        }
         function onInfoMessageChanged() { root.message = root.auth.infoMessage || ""; }
         function onErrorMessageChanged() { root.message = root.auth.errorMessage || ""; }
     }

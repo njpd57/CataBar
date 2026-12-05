@@ -571,3 +571,17 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   - Un pendrive real (mostrar y Expulsar).
   - La ventana de Cambiar fondo.
   - Qué muestra la barra (menú global) cuando el escritorio tiene el foco.
+
+## Bloqueo con estilo Catalina otra vez, 2026-12-05
+
+- `Unlock.qml` sigue haciendo todo el desbloqueo (campo, PAM, foco) y ahora carga
+  encima `CataLock.qml` con un Loader. CataLock es **solo visual**: recibe
+  `engine` (el Unlock) y lee `typed`, `capsLock` y la señal `rejected` (sacudida).
+  La flecha y los clics llaman a `engine.submit()` / `engine.focusInput()`.
+- Si CataLock.qml falla, el Loader queda vacío y se ve la pantalla azul, que
+  desbloquea igual (aviso "Unlock: CataLock.qml no cargó" en el journal).
+- Probado con `--testing`: carga sin errores de QML y se ve el fondo
+  desenfocado, la inicial, el nombre y el campo. En `--testing` el dock queda
+  encima (es una ventana normal); en el bloqueo real no.
+- El bloque (foto, nombre y campo) va centrado en la pantalla.
+- **Probado por el usuario** (2026-12-05): desbloquea con la contraseña.

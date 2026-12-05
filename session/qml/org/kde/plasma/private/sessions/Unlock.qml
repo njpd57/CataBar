@@ -1,5 +1,6 @@
 // Arreglo del desbloqueo de la pantalla de respaldo de kscreenlocker 6.8.4.
-// La carga SessionManagement.qml. No dibuja nada: se ve la pantalla azul.
+// La carga SessionManagement.qml. Encima carga CataLock.qml (solo visual, estilo
+// Catalina). Si CataLock falla, se ve la pantalla azul y se desbloquea igual.
 //
 // El error (en el QML de respaldo, embebido en kscreenlocker_greet):
 // - Enter llama a authenticator.startAuthenticating(), que no hace nada si PAM
@@ -27,6 +28,12 @@ Item {
     property bool pending: false  // PAM está esperando la contraseña
     property bool wanted: false   // se dio Enter y falta responder
     property bool sent: false     // se respondió y falta el resultado
+
+    // Para CataLock.qml
+    readonly property int typed: input.text.length
+    readonly property bool capsLock: lockRoot !== null && lockRoot.capsLockOn === true
+    signal rejected()
+    function focusInput() { input.forceActiveFocus(); }
 
     function findField(item) {
         if (!item || item === root)
@@ -84,6 +91,7 @@ Item {
             root.sent = false;
             watchdog.stop();
             input.text = "";
+            root.rejected();
         }
         function onSucceeded() {
             watchdog.stop();
@@ -143,4 +151,14 @@ Item {
         onTriggered: if (!input.activeFocus) input.forceActiveFocus()
     }
     Component.onCompleted: input.forceActiveFocus()
+
+    // Estilo Catalina, encima de la pantalla azul.
+    Loader {
+        id: look
+        anchors.fill: parent
+        source: "CataLock.qml"
+        asynchronous: false
+        onLoaded: item.engine = root
+        onStatusChanged: if (status === Loader.Error) console.warn("Unlock: CataLock.qml no cargó; queda la pantalla azul")
+    }
 }

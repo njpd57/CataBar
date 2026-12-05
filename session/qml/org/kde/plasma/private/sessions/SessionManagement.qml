@@ -4,8 +4,8 @@
 //
 // La pantalla de respaldo crea este objeto dentro de su raíz, así que es un
 // Item que la cubre. Carga Unlock.qml, que arregla el desbloqueo de
-// kscreenlocker 6.8.4 (ver la explicación ahí). CataLock.qml (estilo
-// Catalina) ya no se carga.
+// kscreenlocker 6.8.4 (ver la explicación ahí) y encima dibuja CataLock.qml
+// (estilo Catalina).
 // Ojo: un error en ESTE archivo sí rompe el bloqueo. Mantenerlo mínimo.
 import QtQuick
 
