@@ -50,6 +50,7 @@ class GlobalMenu(Gtk.Box):
         self._model = None
         self._model_handlers = []
         self._dm = None
+        self._dm_sig = None
         registrar.connect_changed(self._on_registrar)
         if wl_menus is not None:
             wl_menus.connect_changed(self._on_wl_menu)
@@ -98,6 +99,7 @@ class GlobalMenu(Gtk.Box):
         self._model_handlers.clear()
         self._model = None
         self._dm = None
+        self._dm_sig = None
         for prefix in ACTION_PREFIXES:
             self.insert_action_group(prefix, None)
 
@@ -175,12 +177,29 @@ class GlobalMenu(Gtk.Box):
     def _rebuild_dbusmenu(self, client):
         if self._dm is None or self._dm.get_client() is not client:
             return
+        root = client.get_root()
+        tops = self._dbus_tops(root)
+        # Las apps mandan LayoutUpdated a cada rato (xfce4-terminal, cuatro
+        # veces al abrir un menú). Si arriba no cambió nada, no se tocan los
+        # botones: rehacerlos destruía el botón del menú abierto y quedaba
+        # una burbuja vacía.
+        sig = [(n.get_id(), label) for n, label in tops]
+        if sig == self._dm_sig and self.get_children():
+            return
+        self._dm_sig = sig
         for child in self.get_children():
             self.remove(child)
             child.destroy()
-        root = client.get_root()
+        for node, label in tops:
+            btn = MenuButton(label, lambda i=node.get_id(): self._dbus_submenu(client, i))
+            self.pack_start(btn, False, False, 0)
+        self.show_all()
+
+    @staticmethod
+    def _dbus_tops(root):
         if root is None:
-            return
+            return []
+        tops = []
         for node in root.get_children():
             if not node.property_get_bool("visible") and node.property_exist("visible"):
                 continue
@@ -193,11 +212,14 @@ class GlobalMenu(Gtk.Box):
             if not label or (node.property_get("children-display") != "submenu"
                              and not node.get_children()):
                 continue
-            btn = MenuButton(label, lambda n=node: self._dbus_submenu(client, n))
-            self.pack_start(btn, False, False, 0)
-        self.show_all()
+            tops.append((node, label))
+        return tops
 
-    def _dbus_submenu(self, client, node):
+    def _dbus_submenu(self, client, node_id):
+        root = client.get_root()
+        node = root.find_id(node_id) if root is not None else None
+        if node is None:
+            return None
         node.send_about_to_show(None, None)
         menu = client.menuitem_get_submenu(node)
         if menu is None:
