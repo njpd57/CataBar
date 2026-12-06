@@ -12,6 +12,23 @@ from ..widgets import ICON_SIZE, Item  # noqa: E402
 
 ITEM_IFACE = "org.kde.StatusNotifierItem"
 
+# Los DbusmenuGtk3.Menu nunca se destruyen: libdbusmenu-gtk3 no desconecta sus
+# señales del Client al destruir el menú, y el Client sigue vivo (llamadas
+# GetLayout pendientes, el aviso de que la app salió del bus). Esa señal
+# llegaba luego a un menú liberado y la barra entera hacía segfault en
+# root_changed() cada vez que se cerraba una app con icono en la bandeja.
+# Se guardan aquí; son pocos y pequeños.
+_RETIRED_MENUS = []
+
+
+def _retire_menu(menu):
+    if menu is None:
+        return
+    menu.popdown()
+    if menu.get_attach_widget() is not None:
+        menu.detach()
+    _RETIRED_MENUS.append(menu)
+
 
 def _pixmap_to_pixbuf(pixmaps):
     """IconPixmap es a(iiay) en ARGB32 big-endian; se elige el más cercano a 16 px."""
@@ -56,8 +73,8 @@ class TrayIcon(Item):
 
     def destroy_item(self):
         self.conn.signal_unsubscribe(self._sub)
-        if self.menu is not None:
-            self.menu.destroy()
+        _retire_menu(self.menu)
+        self.menu = None
         self.destroy()
 
     # --- Propiedades ------------------------------------------------------
@@ -115,6 +132,7 @@ class TrayIcon(Item):
         menu_path = p.get("Menu")
         if menu_path and menu_path != "/" and menu_path != self.menu_path:
             self.menu_path = menu_path
+            _retire_menu(self.menu)
             self.menu = DbusmenuGtk3.Menu.new(self.bus, menu_path)
         visible = not self._is_hidden()
         self.set_no_show_all(not visible)
