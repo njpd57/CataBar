@@ -39,6 +39,13 @@ class MenuButton(Item):
         self.set_menu_factory(menu_factory)
 
 
+# Los DbusmenuGtk3.Menu nunca se liberan: libdbusmenu-gtk3 no desconecta las
+# señales de su Client, y cuando la app sale del bus (o cambia su layout)
+# llama a root_changed() sobre el menú ya liberado: segfault de toda la barra.
+# Mismo problema que en right/tray.py. Se guardan por (servicio, ruta).
+_DBUSMENUS = {}
+
+
 class GlobalMenu(Gtk.Box):
     def __init__(self, cfg, backend, registrar, wl_menus=None):
         super().__init__(spacing=0)
@@ -184,11 +191,17 @@ class GlobalMenu(Gtk.Box):
         self.show_all()
 
     def _show_dbusmenu(self, service, path):
-        self._dm = DbusmenuGtk3.Menu.new(service, path)
-        client = self._dm.get_client()
-        client.connect("layout-updated", lambda *_a: self._rebuild_dbusmenu(client))
-        client.connect("root-changed", lambda *_a: self._rebuild_dbusmenu(client))
-        self._rebuild_dbusmenu(client)
+        # Los Menu nunca se liberan (ver _DBUSMENUS): se reutiliza el de la
+        # misma app en vez de crear uno nuevo en cada cambio de ventana.
+        key = (service, path)
+        self._dm = _DBUSMENUS.get(key)
+        if self._dm is None:
+            self._dm = _DBUSMENUS[key] = DbusmenuGtk3.Menu.new(service, path)
+            client = self._dm.get_client()
+            client.connect("layout-updated", lambda *_a: self._rebuild_dbusmenu(client))
+            client.connect("root-changed", lambda *_a: self._rebuild_dbusmenu(client))
+        self._dm_sig = None
+        self._rebuild_dbusmenu(self._dm.get_client())
 
     def _rebuild_dbusmenu(self, client):
         if self._dm is None or self._dm.get_client() is not client:
