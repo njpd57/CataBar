@@ -43,7 +43,16 @@ def available():
 
 
 def send(combo):
-    """combo: «ctrl+shift+t», «alt+left», «f11»…"""
+    """combo: «ctrl+shift+t», «alt+left», «f11»… o un acorde: «ctrl+k ctrl+o»."""
+    ok = True
+    for i, one in enumerate(combo.split()):
+        if i:
+            time.sleep(0.05)
+        ok = _send_one(one) and ok
+    return ok
+
+
+def _send_one(combo):
     ui = _device()
     if ui is None:
         return False

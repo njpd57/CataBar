@@ -89,8 +89,10 @@ Hay que revisar además:
   (`data/icons/hicolor/scalable/apps/catadesk-apple-symbolic.svg`, sacado de
   McMojave-circle-light) que GTK pinta con el color del texto (blanca en modo
   oscuro). CataBar agrega `data/icons` a la ruta de iconos.
-- **Menú global de Thunar:** requiere compilar `appmenu-gtk-module`, que Fedora
-  no empaqueta. Esto quedó sin respuesta del usuario.
+- **Menú global de Thunar:** resuelto. `appmenu-gtk-module` está compilado e
+  instalado (`scripts/build-appmenu.sh`) y el usuario confirmó el 2026-12-06 que
+  funciona. Firefox usa un menú emulado con atajos (`catabar/left/emulated_menu.py`;
+  con Toshy hay que ignorar `catabar-keys` en `ignore_devices`).
 
 ## Cómo probar sin cerrar sesión
 
