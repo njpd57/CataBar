@@ -18,8 +18,10 @@ show_percentage = false
 
 [tray]
 # Items de la bandeja que no se muestran (se compara con su Id o su ruta D-Bus).
-# blueman se oculta porque el indicador nativo de Bluetooth lo reemplaza.
-hidden = ["blueman"]
+# blueman y nm-applet se ocultan porque los indicadores nativos de Bluetooth y
+# Wi‑Fi los reemplazan. nm-applet sigue corriendo: es quien pide la contraseña
+# al conectarse a una red nueva.
+hidden = ["blueman", "nm_applet"]
 
 [names]
 # Nombre que se muestra según el WM_CLASS de la ventana activa (en minúsculas).
