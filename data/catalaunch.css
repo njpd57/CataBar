@@ -20,6 +20,9 @@
   box-shadow: none;
   outline: none;
 }
+#catalaunch-search.empty {
+  caret-color: transparent;
+}
 #catalaunch-search:focus {
   border-color: rgba(255, 255, 255, 0.35);
 }

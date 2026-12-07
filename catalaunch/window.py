@@ -5,7 +5,7 @@ tapa la barra. CataDock está en la capa OVERLAY y queda visible encima, como el
 Dock sobre el Launchpad de macOS.
 """
 
-from gi.repository import Gdk, Gtk, GtkLayerShell
+from gi.repository import Gdk, Gtk, GtkLayerShell, PangoCairo
 
 from .grid import Grid
 
@@ -34,13 +34,16 @@ class Launchpad(Gtk.ApplicationWindow):
 
         self.search = Gtk.Entry()
         self.search.set_name("catalaunch-search")
-        self.search.set_placeholder_text("Buscar")
+        self.search.get_style_context().add_class("empty")
         self.search.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY,
                                             "edit-find-symbolic")
         self.search.set_alignment(0.5)
         self.search.set_halign(Gtk.Align.CENTER)
         self.search.set_valign(Gtk.Align.START)
         self.search.connect("changed", self._on_search)
+        # GTK esconde el placeholder con el foco y deja el cursor en el medio:
+        # vacío, se dibuja «Buscar» centrado y el cursor se oculta (como en Mac).
+        self.search.connect_after("draw", self._draw_placeholder)
 
         self.folder = Gtk.Entry()
         self.folder.set_name("catalaunch-folder")
@@ -101,8 +104,23 @@ class Launchpad(Gtk.ApplicationWindow):
         self.folder.set_opacity(t)
         return False
 
+    @staticmethod
+    def _draw_placeholder(entry, cr):
+        if entry.get_text():
+            return False
+        layout = entry.create_pango_layout("Buscar")
+        w, h = layout.get_pixel_size()
+        alloc = entry.get_allocation()
+        cr.set_source_rgba(1, 1, 1, 0.6)
+        cr.move_to((alloc.width - w) / 2 + 8, (alloc.height - h) / 2)
+        PangoCairo.show_layout(cr, layout)
+        return False
+
     def _on_search(self, entry):
         text = entry.get_text()
+        ctx = entry.get_style_context()
+        (ctx.remove_class if text else ctx.add_class)("empty")
+        entry.queue_draw()
         entry.set_alignment(0.5 if not text else 0.0)
         self.grid.set_query(text)
 
