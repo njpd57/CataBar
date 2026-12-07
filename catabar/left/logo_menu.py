@@ -6,7 +6,7 @@ import signal
 
 from gi.repository import Gio, GLib, Gtk
 
-from .. import appearance, env, names
+from .. import appearance, config, env, names
 from ..widgets import Item, confirm, icon_image, menu_item, run
 
 
@@ -144,6 +144,14 @@ def _power(action):
         run(cmd)
 
 
+def _open_prefs():
+    """Preferencias del Sistema de CataDesk; si no está el paquete, las de XFCE."""
+    if os.path.isdir(os.path.join(config.ROOT, "cataprefs")):
+        run(["sh", "-c", f'cd "{config.ROOT}" && exec python3 -m cataprefs'])
+    else:
+        run("xfce4-settings-manager")
+
+
 class LogoMenu(Item):
     def __init__(self, cfg, backend):
         super().__init__(icon_image(cfg["logo"]["icon"]), css_class="logo")
@@ -156,7 +164,7 @@ class LogoMenu(Item):
         m.append(menu_item("Acerca de este equipo", show_about))
         m.append(Gtk.SeparatorMenuItem())
         m.append(menu_item("Preferencias del sistema…",
-                           lambda: run("xfce4-settings-manager")))
+                           _open_prefs))
         monitor = next((p for p in ("xfce4-taskmanager", "gnome-system-monitor")
                         if GLib.find_program_in_path(p)), None)
         if monitor:

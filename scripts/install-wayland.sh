@@ -127,3 +127,18 @@ if [ -f "$LP" ]; then
   sed -i "s|^Icon=.*|Icon=$DIR/data/icons/hicolor/scalable/apps/catadesk-launchpad.svg|" "$LP"
   echo "✓ Icono del Launchpad"
 fi
+
+# 6. Preferencias del Sistema (CataPrefs) en el Launchpad.
+mkdir -p "$DATA/applications"
+cat > "$DATA/applications/cataprefs.desktop" <<PREFS
+[Desktop Entry]
+Type=Application
+Name=Preferencias del Sistema
+Comment=Apariencia, escritorio, sonido y dock
+Exec=python3 -m cataprefs
+Path=$DIR
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
+PREFS
+echo "✓ Preferencias del Sistema en el Launchpad"

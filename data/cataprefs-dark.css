@@ -1,0 +1,13 @@
+/* CataPrefs — modo oscuro (se carga encima de cataprefs.css). */
+
+#cataprefs {
+  background-color: #2a2a2c;
+  color: #f2f2f2;
+}
+#cataprefs headerbar {
+  background-image: linear-gradient(to bottom, #3a3a3c, #323234);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+}
+#cataprefs headerbar .title { color: #f2f2f2; }
+#cataprefs .prefs-grid flowboxchild:hover { background-color: rgba(255, 255, 255, 0.08); }
+#cataprefs .prefs-hint { color: rgba(255, 255, 255, 0.55); }

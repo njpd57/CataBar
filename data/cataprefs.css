@@ -1,0 +1,18 @@
+/* CataPrefs (Preferencias del Sistema) — estilo macOS Catalina, modo claro. */
+
+#cataprefs {
+  background-color: #ececec;
+  font-family: "Inter", "Cantarell", sans-serif;
+  color: #1d1d1f;
+}
+#cataprefs headerbar {
+  background-image: linear-gradient(to bottom, #ececec, #dcdcdc);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+  box-shadow: none;
+  min-height: 36px;
+}
+#cataprefs headerbar .title { font-size: 13px; font-weight: 600; color: #1d1d1f; }
+#cataprefs .prefs-grid { background: transparent; padding: 18px; }
+#cataprefs .prefs-grid flowboxchild { border-radius: 6px; padding: 10px 4px; }
+#cataprefs .prefs-grid flowboxchild:hover { background-color: rgba(0, 0, 0, 0.06); }
+#cataprefs .prefs-hint { font-size: 11px; color: rgba(0, 0, 0, 0.55); }

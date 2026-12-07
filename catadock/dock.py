@@ -385,6 +385,7 @@ class Dock(Gtk.ApplicationWindow):
         self.thumbnailer = Thumbnailer()
         self.badges = Badges(lambda: self.canvas.queue_draw())
         self._monitors = {}       # carpeta de pila -> Gio.FileMonitor
+        self._watch_settings()
         Gtk.IconTheme.get_default().connect("changed", self._on_theme_changed)
         self.backend = KWinBackend()
         self.backend.connect_windows(self._on_windows)
@@ -500,6 +501,27 @@ class Dock(Gtk.ApplicationWindow):
                 item.top_stale = True
         self.canvas.queue_draw()
 
+    def _watch_settings(self):
+        """Aplica en vivo los cambios que otro programa (Preferencias del Sistema)
+        haga en settings.json."""
+        try:
+            self._settings_mon = Gio.File.new_for_path(settings.PATH).monitor_file(
+                Gio.FileMonitorFlags.NONE, None)
+        except GLib.Error:
+            return
+        self._settings_mon.set_rate_limit(300)
+        self._settings_mon.connect("changed", lambda *_a: self._settings_changed())
+
+    def _settings_changed(self):
+        new = settings.load()
+        old_stacks = self.prefs.get("stacks", [])
+        autohide = bool(new.get("autohide"))
+        self.prefs = new
+        if autohide != self.autohide:
+            self.set_autohide(autohide)     # no guarda de nuevo si ya coincide (ver abajo)
+        if new.get("stacks", []) != old_stacks:
+            self.rebuild()
+
     def remove_stack(self, folder):
         self.prefs["stacks"] = [f for f in self.prefs.get("stacks", []) if f != folder]
         settings.save(self.prefs)
@@ -509,7 +531,8 @@ class Dock(Gtk.ApplicationWindow):
     def set_autohide(self, on):
         self.autohide = on
         self.prefs["autohide"] = on
-        settings.save(self.prefs)
+        if settings.load().get("autohide") != on:
+            settings.save(self.prefs)
         self._apply_exclusive()
         self.revealed = not self.hiding or self.pointer is not None
         self.animate()

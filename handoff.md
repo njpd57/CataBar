@@ -708,3 +708,16 @@ Lo de arriba sobre CataLock quedó obsoleto: CataLock ya no se carga.
   bien fuera de pantalla.
 - **Falta probar a mano:** ⌥ sobre el verde, el doble clic en el título, y
   llevar el mouse arriba en pantalla completa (mostrar, ocultar, verde y rojo).
+
+## Lote 7: Preferencias del Sistema (CataPrefs), 2026-12-06
+
+- `cataprefs/`: Gtk.Application de instancia única (`io.github.catadesk.CataPrefs`),
+  cuadrícula (`window.py`) y paneles en `panels/` (apariencia, escritorio,
+  sonido, dock). Diseño y Parte 2 pendiente: `docs/handoff-preferencias.md`.
+- `tomlconf.py`: edita por líneas `~/.config/catabar/config.toml` sin perder
+  comentarios (no hay tomlkit).
+- `catadock/dock.py`: `_watch_settings` vigila `settings.json` (Gio.FileMonitor)
+  y aplica `autohide` y `stacks` en vivo.
+- La manzana abre `cataprefs` (cae a `xfce4-settings-manager`); `install-wayland.sh`
+  crea `cataprefs.desktop` (Exec simple + `Path=`; las comillas con `&&` no valen).
+- **Falta probar a mano:** cambios de cada panel en la sesión real y en XFCE.
