@@ -135,8 +135,21 @@ class Item(Gtk.EventBox):
 
         handler.append(menu.connect("deactivate", on_hide))
         menu.show_all()
-        menu.popup_at_widget(self, Gdk.Gravity.SOUTH_WEST,
-                             Gdk.Gravity.NORTH_WEST, event)
+        # Item es un EventBox con ventana propia: popup_at_widget suma dos veces
+        # su x en Wayland (el popup salía a 2×x). Se ancla a la ventana
+        # principal con el rectángulo del botón en sus coordenadas.
+        top = self.get_toplevel()
+        xy = self.translate_coordinates(top, 0, 0)
+        if top.get_window() is not None and xy is not None:
+            rect = Gdk.Rectangle()
+            rect.x, rect.y = xy
+            rect.width = self.get_allocated_width()
+            rect.height = self.get_allocated_height()
+            menu.popup_at_rect(top.get_window(), rect, Gdk.Gravity.SOUTH_WEST,
+                               Gdk.Gravity.NORTH_WEST, event)
+        else:
+            menu.popup_at_widget(self, Gdk.Gravity.SOUTH_WEST,
+                                 Gdk.Gravity.NORTH_WEST, event)
 
 
 def menu_item(label, callback=None, sensitive=True, bold=False):

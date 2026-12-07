@@ -191,7 +191,8 @@ class GlobalMenu(Gtk.Box):
             self.remove(child)
             child.destroy()
         for node, label in tops:
-            btn = MenuButton(label, lambda i=node.get_id(): self._dbus_submenu(client, i))
+            btn = MenuButton(label, None)
+            btn.set_menu_factory(lambda b=btn, i=node.get_id(): self._dbus_open(client, i, b))
             self.pack_start(btn, False, False, 0)
         self.show_all()
 
@@ -215,15 +216,36 @@ class GlobalMenu(Gtk.Box):
             tops.append((node, label))
         return tops
 
-    def _dbus_submenu(self, client, node_id):
+    def _dbus_open(self, client, node_id, btn):
+        """Pide el submenú a la app y lo abre cuando ya tiene ítems.
+
+        Muchas apps (xfce4-terminal) llenan el menú de forma asíncrona tras
+        AboutToShow: abrirlo de inmediato mostraba un menú vacío."""
         root = client.get_root()
         node = root.find_id(node_id) if root is not None else None
         if node is None:
             return None
-        node.send_about_to_show(None, None)
         menu = client.menuitem_get_submenu(node)
-        if menu is None:
-            return None
+        if menu is not None and menu.get_children():
+            self._dbus_prepare(menu)
+            node.send_about_to_show(None, None)   # refresca para la próxima vez
+            return menu
+        tries = [0]
+
+        def poll():
+            m = client.menuitem_get_submenu(node)
+            tries[0] += 1
+            if m is not None and m.get_children():
+                self._dbus_prepare(m)
+                btn.popup_menu(m)
+                return False
+            return tries[0] < 25   # ~0,5 s
+
+        node.send_about_to_show(None, None)
+        GLib.timeout_add(20, poll)
+        return None
+
+    @staticmethod
+    def _dbus_prepare(menu):
         if menu.get_attach_widget() is not None:
             menu.detach()
-        return menu
