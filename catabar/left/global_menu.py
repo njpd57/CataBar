@@ -17,6 +17,7 @@ gi.require_version("DbusmenuGtk3", "0.4")
 from gi.repository import Dbusmenu, DbusmenuGtk3, Gio, GLib, Gtk  # noqa: E402,F401
 
 from .. import names, x11  # noqa: E402
+from . import emulated_menu  # noqa: E402
 from ..widgets import Item  # noqa: E402
 
 GTK_PROPS = ["_GTK_UNIQUE_BUS_NAME", "_GTK_MENUBAR_OBJECT_PATH",
@@ -46,6 +47,7 @@ class GlobalMenu(Gtk.Box):
         self.wl_menus = wl_menus
         self.xid = None
         self.uuid = None
+        self._window = None
         self._token = 0
         self._model = None
         self._model_handlers = []
@@ -62,6 +64,7 @@ class GlobalMenu(Gtk.Box):
         token = self._token
         self._clear()
         self.uuid = None
+        self._window = window
         if window is None or names.is_desktop(window):
             self.xid = None
             return
@@ -161,11 +164,24 @@ class GlobalMenu(Gtk.Box):
         found = self.wl_menus.lookup(self.uuid) if self.wl_menus and self.uuid else None
         if found:
             self._show_dbusmenu(*found)
+        else:
+            self._try_emulated()
 
     def _try_dbusmenu(self):
         found = self.registrar.lookup(self.xid) if self.xid else None
         if found:
             self._show_dbusmenu(*found)
+        else:
+            self._try_emulated()
+
+    def _try_emulated(self):
+        spec = emulated_menu.spec_for(self._window)
+        if spec is None or not emulated_menu.available():
+            return
+        for title, items in spec:
+            self.pack_start(MenuButton(title, lambda i=items: emulated_menu.build_menu(i)),
+                            False, False, 0)
+        self.show_all()
 
     def _show_dbusmenu(self, service, path):
         self._dm = DbusmenuGtk3.Menu.new(service, path)
@@ -190,6 +206,10 @@ class GlobalMenu(Gtk.Box):
         for child in self.get_children():
             self.remove(child)
             child.destroy()
+        if not tops:
+            # La app anuncia un menú vacío (Firefox): usar el emulado si hay.
+            self._try_emulated()
+            return
         for node, label in tops:
             btn = MenuButton(label, None)
             btn.set_menu_factory(lambda b=btn, i=node.get_id(): self._dbus_open(client, i, b))
